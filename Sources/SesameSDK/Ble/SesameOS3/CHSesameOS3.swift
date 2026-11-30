@@ -21,8 +21,11 @@ class CHSesameOS3: CHBaseDevice ,CHSesameOS3Publish{
             if self.isRegistered {
                 if isGuestKey {
                     (self as! CHDevice).sign(token: mSesameToken!.toHexString()) { signResult in
-                        if case let .success(signedToken) = signResult {
+                        switch signResult {
+                        case .success(let signedToken):
                             (self as! CHDeviceUtil).login(token: signedToken.data)
+                        case .failure:
+                            self.disconnect { _ in }
                         }
                     }
                 } else if deviceStatus == .waitingGatt() {
