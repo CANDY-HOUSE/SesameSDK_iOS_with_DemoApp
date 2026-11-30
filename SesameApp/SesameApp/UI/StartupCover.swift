@@ -10,8 +10,8 @@ final class StartupCover {
     private let logo = UIImageView(image: UIImage(named: "LaunchLogo"))
     private let retryButton = UIButton(type: .system)
 
-    init(in parent: UIView, retry: @escaping () -> Void) {
-        cover.backgroundColor = .launchBackground
+    init(in parent: UIView, color: UIColor?, retry: @escaping () -> Void) {
+        cover.backgroundColor = color ?? .launchBackground
         cover.translatesAutoresizingMaskIntoConstraints = false
         logo.translatesAutoresizingMaskIntoConstraints = false
         retryButton.setImage(UIImage(systemName: "arrow.clockwise", withConfiguration: UIImage.SymbolConfiguration(pointSize: 24)), for: .normal)

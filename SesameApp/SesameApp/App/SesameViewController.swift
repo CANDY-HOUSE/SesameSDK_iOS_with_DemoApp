@@ -9,6 +9,7 @@ final class SesameViewController: UIViewController, WKNavigationDelegate, WKUIDe
     private var bridge: WebViewBridge!
     private var requests: NativeRequestHandler!
     private var startupCover: StartupCover!
+    private let bottomBar = UIView()
     private var externalPage: ExternalPage?
     private var startupDocumentFailed = false
     private var currentRoute = AppRoute.home
@@ -25,10 +26,12 @@ final class SesameViewController: UIViewController, WKNavigationDelegate, WKUIDe
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .white
+        let appearance = AppAppearance.saved
+        addBottomBar()
+        apply(appearance)
         connectBridge()
         createWebView()
-        startupCover = StartupCover(in: view) { [weak self] in
+        startupCover = StartupCover(in: view, color: appearance.cover) { [weak self] in
             self?.reloadEntry()
         }
         addBackGesture()
@@ -83,6 +86,10 @@ final class SesameViewController: UIViewController, WKNavigationDelegate, WKUIDe
             haptic: { duration in
                 // A timed vibration on Android; the former native lock tap used .heavy. Untimed is a slider tick.
                 UIImpactFeedbackGenerator(style: duration > 0 ? .heavy : .light).impactOccurred()
+            },
+            setAppearance: { [weak self] appearance in
+                appearance.save()
+                self?.apply(appearance)
             },
             requestBle: { [weak self] in self?.requestBle() },
             startDiscovery: { [weak self] in
@@ -160,6 +167,24 @@ final class SesameViewController: UIViewController, WKNavigationDelegate, WKUIDe
             web.leadingAnchor.constraint(equalTo: guide.leadingAnchor),
             web.trailingAnchor.constraint(equalTo: guide.trailingAnchor)
         ])
+    }
+
+    private func addBottomBar() {
+        bottomBar.translatesAutoresizingMaskIntoConstraints = false
+        view.insertSubview(bottomBar, at: 0)
+        NSLayoutConstraint.activate([
+            bottomBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
+            bottomBar.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            bottomBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            bottomBar.trailingAnchor.constraint(equalTo: view.trailingAnchor)
+        ])
+    }
+
+    private func apply(_ appearance: AppAppearance) {
+        view.backgroundColor = appearance.background
+        bottomBar.backgroundColor = appearance.bottom
+        overrideUserInterfaceStyle = appearance.dark ? .dark : .light
+        setNeedsStatusBarAppearanceUpdate()
     }
 
     private func emit(_ type: String, _ data: Any = [String: Any]()) {

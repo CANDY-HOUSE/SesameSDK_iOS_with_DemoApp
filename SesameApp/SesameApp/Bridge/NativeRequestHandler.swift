@@ -13,6 +13,7 @@ final class NativeRequestHandler {
         var openWebPage: (URL) -> Void
         var openExternal: (URL) -> Void
         var haptic: (Int) -> Void
+        var setAppearance: (AppAppearance) -> Void
         var requestBle: () -> Void
         var startDiscovery: () -> Void
         var stopDiscovery: () -> Void
@@ -195,6 +196,11 @@ final class NativeRequestHandler {
 
             case "home.haptic":
                 host.haptic(min(max(json["duration"] as? Int ?? 0, 0), 100))
+                reply(true, nil, nil)
+
+            case "home.setAppearance":
+                guard let appearance = AppAppearance(json) else { throw RequestError.invalid }
+                host.setAppearance(appearance)
                 reply(true, nil, nil)
 
             case "home.voiceShortcut":

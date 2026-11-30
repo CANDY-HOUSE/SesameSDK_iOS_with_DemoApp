@@ -16,11 +16,11 @@ final class ExternalPage: NSObject, WKNavigationDelegate {
         self.openExternal = openExternal
         self.closed = closed
         super.init()
-        container.backgroundColor = .white
+        container.backgroundColor = parent.backgroundColor
         container.translatesAutoresizingMaskIntoConstraints = false
         let back = UIButton(type: .system)
         back.setImage(UIImage(systemName: "chevron.backward"), for: .normal)
-        back.tintColor = .darkText
+        back.tintColor = .label
         back.accessibilityLabel = "Back"
         back.translatesAutoresizingMaskIntoConstraints = false
         back.addAction(UIAction { [weak self] _ in self?.back() }, for: .touchUpInside)
