@@ -55,6 +55,12 @@ enum KeyHandoff {
         }
     }
 
+    static func forget(_ id: String) {
+        let id = id.lowercased()
+        defaults.removeObject(forKey: "deviceName.\(id)")
+        defaults.removeObject(forKey: "keyLevel.\(id)")
+    }
+
     static func saved() -> [CHDeviceKey] {
         let keys = KeyStore.shared.all()
         guard let visible = defaults.stringArray(forKey: visibleKey) else { return keys }

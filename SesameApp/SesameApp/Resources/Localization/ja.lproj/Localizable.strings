@@ -14,3 +14,6 @@
 "Unable to connect to %@" = "%@に接続できません";
 "Failed to operate %@" = "%@の操作に失敗しました";
 "Open Sesame" = "オープン セサミ";
+"OK" = "OK";
+"Cancel" = "キャンセル";
+"Back" = "戻る";

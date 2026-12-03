@@ -14,3 +14,6 @@
 "Unable to connect to %@" = "Unable to connect to %@";
 "Failed to operate %@" = "Failed to operate %@";
 "Open Sesame" = "Open Sesame";
+"OK" = "OK";
+"Cancel" = "Cancel";
+"Back" = "Back";

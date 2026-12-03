@@ -21,7 +21,7 @@ final class ExternalPage: NSObject, WKNavigationDelegate {
         let back = UIButton(type: .system)
         back.setImage(UIImage(systemName: "chevron.backward"), for: .normal)
         back.tintColor = .label
-        back.accessibilityLabel = "Back"
+        back.accessibilityLabel = NSLocalizedString("Back", comment: "")
         back.translatesAutoresizingMaskIntoConstraints = false
         back.addAction(UIAction { [weak self] _ in self?.back() }, for: .touchUpInside)
         web.translatesAutoresizingMaskIntoConstraints = false

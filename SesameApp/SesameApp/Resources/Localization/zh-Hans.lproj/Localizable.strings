@@ -14,3 +14,6 @@
 "Unable to connect to %@" = "无法连接%@";
 "Failed to operate %@" = "操作%@失败";
 "Open Sesame" = "芝麻开门";
+"OK" = "确定";
+"Cancel" = "取消";
+"Back" = "返回";

@@ -254,6 +254,7 @@ final class BleController: NSObject {
         appliedKeys[id] = nil
         order.removeAll { $0 == id }
         AutoUnlock.shared.clear(id)
+        KeyHandoff.forget(id)
         if let device = devices.removeValue(forKey: id) {
             detach(device)
             device.dropKey { _ in }
@@ -312,7 +313,8 @@ final class BleController: NSObject {
             let id = device.deviceId.uuidString.uppercased()
             let cloud = cloudRows.first { ($0["deviceUUID"] as? String)?.uppercased() == id }
             let scripts = (cloud?["stateInfo"] as? [String: Any])?["scriptList"] as? [[String: Any]]
-            let defaultIndex = scripts?.first { $0["isDefault"] as? Int == 1 }?["actionIndex"] as? Int
+            let defaultAction = scripts?.first { $0["isDefault"] as? Int == 1 }?["actionIndex"]
+            let defaultIndex = defaultAction as? Int ?? (defaultAction as? String).flatMap { Int($0) }
             let index = json["scriptIndex"].map { $0 as? Int ?? -1 } ?? defaultIndex ?? Int(bot.scripts.curIdx)
             guard (0...9).contains(index) else { return reply(false, "Invalid script index") }
             bot.click(index: UInt8(index), historytag: os3HistoryTag(), result: result)
