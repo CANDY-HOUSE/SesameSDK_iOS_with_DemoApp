@@ -76,6 +76,49 @@ import SesameSDK
 CHBleSupport.initialize(host: backend, keys: keyStore, gatewayTenantId: identityPoolId)
 ```
 
+SDK 自体はクラウドに接続しません。バックエンドが関わる処理はすべて `CHBleHost` を通じてアプリに任されます。SesameApp の `BleBackend` はこれらを Bridge 経由で Biz に渡していますが、これは本アプリの実装であり、SDK の要件ではありません。Bluetooth だけで OS3 デバイスを使う場合、サーバーは不要で、次のように実装できます。
+
+```swift
+final class Backend: CHBleHost {
+    func isNetworkAvailable() -> Bool { true }
+    func shouldUploadHistory(deviceId: UUID) -> Bool { false }
+
+    func registerOs3(deviceId: UUID, productType: Int, publicKey: String, result: @escaping CHResult<CHEmpty>) {
+        result(.success(CHResultStateNetworks(input: CHEmpty())))
+    }
+
+    func signGuestKey(deviceId: UUID, token: String, secretKey: String, result: @escaping CHResult<String>) {
+        result(.failure(CocoaError(.featureUnsupported)))
+    }
+
+    func postHistory(deviceId: UUID, historyHex: String, os3: Bool, result: @escaping CHResult<CHEmpty>) {
+        result(.success(CHResultStateNetworks(input: CHEmpty())))
+    }
+
+    func postBatteryData(deviceId: UUID, payload: String, result: @escaping CHResult<Int>) {
+        result(.failure(CocoaError(.featureUnsupported)))
+    }
+
+    func postFirmwareVersion(deviceId: UUID, versionTag: String, result: @escaping CHResult<CHEmpty>) {
+        result(.success(CHResultStateNetworks(input: CHEmpty())))
+    }
+
+    func registerOs2(deviceId: UUID, appKey: String, nonce: String, registrationKey: String, productType: String, result: @escaping CHResult<CHRegistrationResult>) {
+        result(.failure(CocoaError(.featureUnsupported)))
+    }
+}
+```
+
+| メソッド | 用途 | バックエンドがない場合 |
+| --- | --- | --- |
+| `isNetworkAvailable` | 制限付き鍵でのログインや履歴アップロードの前に、ネットワークが使えるかを判定します | `true` を返す |
+| `registerOs3` | OS3 デバイスの登録前にバックエンドへ通知し、成功が返ってから登録を続けます。鍵はアプリとデバイスの間でローカルに決まり、バックエンドの応答内容には依存しません | 成功を返す |
+| `signGuestKey` | 制限付き鍵（`secretKey` が `0` 16 桁で始まる）でログインするときに呼ばれます。バックエンドはデバイスの本来の鍵で `token` の AES-CMAC を計算し、16 進文字列で返します | 失敗を返す。制限付き鍵を使わなければ呼ばれません |
+| `shouldUploadHistory`、`postHistory` | 前者が `true` を返すと、読み出した履歴が `postHistory` に渡されます。成功が返ってから SDK がデバイス上のその履歴を削除します | `shouldUploadHistory` で `false` を返す |
+| `postBatteryData` | デバイスが電池データを通知したときに呼ばれます。返したパーセント値は `onBatteryPercentageChanged` で通知されます | 失敗を返す |
+| `postFirmwareVersion` | ファームウェアのバージョンを読み取った後に報告します | 成功を返す |
+| `registerOs2` | OS2 デバイスの登録で、サーバーの署名が必要です（OS2 はメンテナンス対象外） | 失敗を返す |
+
 ### 4. デバイスを検出・登録する
 
 ```swift

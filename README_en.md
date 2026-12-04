@@ -76,6 +76,49 @@ Initialize `CHBleSupport` at launch. `host` is your `CHBleHost`, which provides 
 CHBleSupport.initialize(host: backend, keys: keyStore, gatewayTenantId: identityPoolId)
 ```
 
+The SDK itself never connects to the cloud. Every step that involves a backend is handed to your app through `CHBleHost`. SesameApp's `BleBackend` forwards them to Biz over the Bridge, which is how this app does it, not something the SDK requires. Using OS3 devices over Bluetooth only needs no server, and can be implemented like this:
+
+```swift
+final class Backend: CHBleHost {
+    func isNetworkAvailable() -> Bool { true }
+    func shouldUploadHistory(deviceId: UUID) -> Bool { false }
+
+    func registerOs3(deviceId: UUID, productType: Int, publicKey: String, result: @escaping CHResult<CHEmpty>) {
+        result(.success(CHResultStateNetworks(input: CHEmpty())))
+    }
+
+    func signGuestKey(deviceId: UUID, token: String, secretKey: String, result: @escaping CHResult<String>) {
+        result(.failure(CocoaError(.featureUnsupported)))
+    }
+
+    func postHistory(deviceId: UUID, historyHex: String, os3: Bool, result: @escaping CHResult<CHEmpty>) {
+        result(.success(CHResultStateNetworks(input: CHEmpty())))
+    }
+
+    func postBatteryData(deviceId: UUID, payload: String, result: @escaping CHResult<Int>) {
+        result(.failure(CocoaError(.featureUnsupported)))
+    }
+
+    func postFirmwareVersion(deviceId: UUID, versionTag: String, result: @escaping CHResult<CHEmpty>) {
+        result(.success(CHResultStateNetworks(input: CHEmpty())))
+    }
+
+    func registerOs2(deviceId: UUID, appKey: String, nonce: String, registrationKey: String, productType: String, result: @escaping CHResult<CHRegistrationResult>) {
+        result(.failure(CocoaError(.featureUnsupported)))
+    }
+}
+```
+
+| Method | Purpose | Without a backend |
+| --- | --- | --- |
+| `isNetworkAvailable` | Checked before logging in with a restricted key and before uploading history | Return `true` |
+| `registerOs3` | Notifies the backend before an OS3 device is registered; registration continues once it reports success. The key is agreed locally between the app and the device and does not depend on what the backend returns | Report success |
+| `signGuestKey` | Called when logging in with a restricted key (its `secretKey` starts with 16 `0` characters). The backend computes AES-CMAC of `token` with the device's real key and returns it as a hex string | Report failure; never called unless you use restricted keys |
+| `shouldUploadHistory`, `postHistory` | When the former returns `true`, each history record read from the device is passed to `postHistory`; the SDK deletes the record from the device only after success is reported | Return `false` from `shouldUploadHistory` |
+| `postBatteryData` | Called when the device reports battery data. The percentage you report is delivered through `onBatteryPercentageChanged` | Report failure |
+| `postFirmwareVersion` | Reports the firmware version after it is read | Report success |
+| `registerOs2` | Registers an OS2 device and needs a server signature (OS2 is no longer maintained) | Report failure |
+
 ### 4. Discover and register a device
 
 ```swift

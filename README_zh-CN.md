@@ -76,6 +76,49 @@ import SesameSDK
 CHBleSupport.initialize(host: backend, keys: keyStore, gatewayTenantId: identityPoolId)
 ```
 
+SDK 自身不连接云端，需要后端参与的环节都通过 `CHBleHost` 交给应用。SesameApp 的 `BleBackend` 把它们经 Bridge 转给 Biz，这是本 App 的做法，不是 SDK 的要求。只通过蓝牙使用 OS3 设备时不需要服务器，可按下例实现：
+
+```swift
+final class Backend: CHBleHost {
+    func isNetworkAvailable() -> Bool { true }
+    func shouldUploadHistory(deviceId: UUID) -> Bool { false }
+
+    func registerOs3(deviceId: UUID, productType: Int, publicKey: String, result: @escaping CHResult<CHEmpty>) {
+        result(.success(CHResultStateNetworks(input: CHEmpty())))
+    }
+
+    func signGuestKey(deviceId: UUID, token: String, secretKey: String, result: @escaping CHResult<String>) {
+        result(.failure(CocoaError(.featureUnsupported)))
+    }
+
+    func postHistory(deviceId: UUID, historyHex: String, os3: Bool, result: @escaping CHResult<CHEmpty>) {
+        result(.success(CHResultStateNetworks(input: CHEmpty())))
+    }
+
+    func postBatteryData(deviceId: UUID, payload: String, result: @escaping CHResult<Int>) {
+        result(.failure(CocoaError(.featureUnsupported)))
+    }
+
+    func postFirmwareVersion(deviceId: UUID, versionTag: String, result: @escaping CHResult<CHEmpty>) {
+        result(.success(CHResultStateNetworks(input: CHEmpty())))
+    }
+
+    func registerOs2(deviceId: UUID, appKey: String, nonce: String, registrationKey: String, productType: String, result: @escaping CHResult<CHRegistrationResult>) {
+        result(.failure(CocoaError(.featureUnsupported)))
+    }
+}
+```
+
+| 方法 | 用途 | 没有后端时 |
+| --- | --- | --- |
+| `isNetworkAvailable` | 受限钥匙登录、历史上传前判断网络是否可用 | 返回 `true` |
+| `registerOs3` | OS3 设备注册前通知后端，回调成功后才继续注册。钥匙由 App 与设备在本地协商，不依赖后端返回的内容 | 回调成功 |
+| `signGuestKey` | 用受限钥匙（`secretKey` 以 16 个 `0` 开头）登录时调用。后端以设备的真实钥匙对 `token` 计算 AES-CMAC，返回十六进制字符串 | 回调失败；不使用受限钥匙时不会被调用 |
+| `shouldUploadHistory`、`postHistory` | 前者返回 `true` 时，读到的历史交给 `postHistory`；回调成功后 SDK 才从设备删除该条 | `shouldUploadHistory` 返回 `false` |
+| `postBatteryData` | 设备上报电量数据时调用。回调的百分比通过 `onBatteryPercentageChanged` 通知 | 回调失败 |
+| `postFirmwareVersion` | 读取到固件版本后上报 | 回调成功 |
+| `registerOs2` | OS2 设备注册，需要服务器签名（OS2 不再维护） | 回调失败 |
+
 ### 4. 发现并注册设备
 
 ```swift
