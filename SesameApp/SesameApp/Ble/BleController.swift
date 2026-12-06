@@ -276,7 +276,7 @@ final class BleController: NSObject {
         }
         let result: CHResult<CHEmpty> = { outcome in
             DispatchQueue.main.async {
-                if case .success = outcome { reply(true, nil) } else { reply(false, "Bluetooth command failed") }
+                if case .failure(let error) = outcome { reply(false, error.localizedDescription) } else { reply(true, nil) }
             }
         }
         if json["action"] as? String == "home.scripts" {
@@ -284,7 +284,7 @@ final class BleController: NSObject {
             bot2.getScriptNameList { outcome in
                 DispatchQueue.main.async {
                     self.snapshot()
-                    if case .success = outcome { reply(true, nil) } else { reply(false, "Unable to read scripts") }
+                    if case .failure(let error) = outcome { reply(false, error.localizedDescription) } else { reply(true, nil) }
                 }
             }
             return

@@ -131,8 +131,10 @@ final class SesameViewController: UIViewController, WKNavigationDelegate, WKUIDe
 
     private func requestBle() {
         bleRequested = true
-        if CBCentralManager.authorization == .denied || CBCentralManager.authorization == .restricted {
-            emit("error", "Permission denied")
+        // The shell writes no sentence of its own: Biz gets the system's authorization value.
+        let authorization = CBCentralManager.authorization
+        if authorization == .denied || authorization == .restricted {
+            emit("permissionDenied", "CBManagerAuthorization \(authorization.rawValue)")
             return
         }
         guard UIApplication.shared.applicationState != .background else { return }

@@ -20,7 +20,7 @@ enum InternalTest {
         case "run":
             let done: CHResult<CHEmpty> = { result in
                 DispatchQueue.main.async {
-                    if case .success = result { reply(true, nil, nil) } else { reply(false, nil, "Bluetooth command failed") }
+                    if case .failure(let error) = result { reply(false, nil, error.localizedDescription) } else { reply(true, nil, nil) }
                 }
             }
             switch ble.device(json["deviceUUID"] as? String ?? "") {

@@ -135,7 +135,7 @@ final class WebViewBridge: NSObject {
             if json["success"] as? Bool == true {
                 request.resume(returning: json["data"].flatMap { $0 is NSNull ? nil : $0 })
             } else {
-                request.resume(throwing: BridgeError.cloudFailed)
+                request.resume(throwing: BridgeError.cloudFailed(json["error"] as? String))
             }
             return
         }
@@ -166,8 +166,14 @@ final class WebViewBridge: NSObject {
         L.d(text, tag: "Bridge")
     }
 
-    enum BridgeError: Error {
-        case pageUnavailable, pageChanged, timeout, cloudFailed
+    enum BridgeError: LocalizedError {
+        case pageUnavailable, pageChanged, timeout, cloudFailed(String?)
+
+        // Biz's reason for a failed cloud call, when it gave one; otherwise the system describes the error by its type.
+        var errorDescription: String? {
+            if case .cloudFailed(let reason?) = self, !reason.isEmpty { return reason }
+            return nil
+        }
     }
 }
 

@@ -91,7 +91,7 @@ final class BleRegistrationController: NSObject {
         if !started {
             device.connect { [weak self] result in
                 DispatchQueue.main.async {
-                    if case .failure = result { self?.finish(false, "Bluetooth connection failed") } else { self?.attempt() }
+                    if case .failure(let error) = result { self?.finish(false, error.localizedDescription) } else { self?.attempt() }
                 }
             }
         }
@@ -110,8 +110,8 @@ final class BleRegistrationController: NSObject {
                     (device as? CHSesameLock)?.setHistoryTag(BleController.shared.historyTag()) { _ in }
                     (device as? CHSesame2)?.configureLockPosition(lockTarget: 0, unlockTarget: 90) { _ in }
                     if self.registering === device { self.finish(true, nil) }
-                case .failure:
-                    if self.registering === device { self.finish(false, "Registration failed") }
+                case .failure(let error):
+                    if self.registering === device { self.finish(false, error.localizedDescription) }
                 }
             }
         }
