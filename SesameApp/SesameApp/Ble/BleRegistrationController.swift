@@ -88,7 +88,7 @@ final class BleRegistrationController: NSObject {
         timeout = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 60, execute: work)
         attempt()
-        if !started {
+        if !started && !Self.connectedStatuses.contains(device.deviceStatus) {
             device.connect { [weak self] result in
                 DispatchQueue.main.async {
                     if case .failure(let error) = result { self?.finish(false, error.localizedDescription) } else { self?.attempt() }
