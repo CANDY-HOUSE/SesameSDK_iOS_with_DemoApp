@@ -3,7 +3,8 @@ import Foundation
 import SesameSDK
 import UserNotifications
 
-/// Stores Biz's auto-unlock choices and monitors home regions: leaving arms a lock, the next BLE login unlocks it.
+/// Stores Biz's auto-unlock choices and monitors home regions: leaving arms a lock, the next BLE login unlocks it,
+/// unless that login comes more than ten minutes after the phone came back inside the region.
 /// Keys match the Android preference names so both hosts describe the same settings.
 final class AutoUnlock: NSObject, CLLocationManagerDelegate {
     static let shared = AutoUnlock()
@@ -101,7 +102,7 @@ final class AutoUnlock: NSObject, CLLocationManagerDelegate {
 
     func clear(_ id: String) {
         let key = key(id)
-        ["nohand", "nohandg", "getNOHandLeft", "getNOHandRight", "getNOHandRadius"].forEach { defaults.removeObject(forKey: $0 + key) }
+        ["nohand", "nohandg", "nohande", "getNOHandLeft", "getNOHandRight", "getNOHandRadius"].forEach { defaults.removeObject(forKey: $0 + key) }
         sync()
     }
 
@@ -151,7 +152,9 @@ final class AutoUnlock: NSObject, CLLocationManagerDelegate {
         let id = device.uuid
         guard enabled(id), armed(id), device.rssi != nil else { return }
         defaults.set(false, forKey: "nohandg" + key(id))
-        if device.deviceStatus != .unlocked() {
+        let enteredAt = defaults.double(forKey: "nohande" + key(id))
+        let expired = enteredAt != 0 && Date().timeIntervalSince1970 - enteredAt > 600
+        if !expired, device.deviceStatus != .unlocked() {
             BleController.shared.command(["deviceUUID": id, "operation": "unlock"]) { _, _ in }
         }
         if !anyArmed { BleController.shared.stopBackground() }
@@ -160,6 +163,7 @@ final class AutoUnlock: NSObject, CLLocationManagerDelegate {
     private func leave(_ id: String) {
         guard enabled(id) else { return }
         defaults.set(true, forKey: "nohandg" + key(id))
+        defaults.removeObject(forKey: "nohande" + key(id))
         BleController.shared.restoreSaved()
         BleController.shared.startBackground()
     }
@@ -170,6 +174,7 @@ final class AutoUnlock: NSObject, CLLocationManagerDelegate {
 
     func locationManager(_ manager: CLLocationManager, didEnterRegion region: CLRegion) {
         if armed(region.identifier) {
+            defaults.set(Date().timeIntervalSince1970, forKey: "nohande" + key(region.identifier))
             BleController.shared.restoreSaved()
             BleController.shared.startBackground()
         }
