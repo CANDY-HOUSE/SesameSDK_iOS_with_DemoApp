@@ -117,7 +117,7 @@ final class Backend: CHBleHost {
 | `shouldUploadHistory`、`postHistory` | 前者返回 `true` 时，读到的历史交给 `postHistory`；回调成功后 SDK 才从设备删除该条 | `shouldUploadHistory` 返回 `false` |
 | `postBatteryData` | 设备上报电量数据时调用。回调的百分比通过 `onBatteryPercentageChanged` 通知 | 回调失败 |
 | `postFirmwareVersion` | 读取到固件版本后上报 | 回调成功 |
-| `registerOs2` | OS2 设备注册，需要服务器签名（OS2 不再维护） | 回调失败 |
+| `registerOs2` | OS2 设备注册，需要服务器签名（OS2 只修复已发现的问题，不新增功能） | 回调失败 |
 
 ### 4. 发现并注册设备
 
@@ -211,7 +211,7 @@ flowchart TB
 | `CHSesameBiometricDeviceImpl` | Open Sensor 1/2、Remote、Remote Nano、Sesame Touch 1/1 Pro/2/2 Pro、Sesame Face 1/1 Pro/1 AI/1 Pro AI/2/2 Pro/2 AI/2 Pro AI/3 |
 | `CHHub3Device` | Hub 3、Hub 3 Pro |
 
-> 不再维护：Sesame 3（`sesame2`）、WiFi Module 2（`wifiModule2`）、Sesame Bot 1（`sesameBot`）、Sesame Bike 1（`bikeLock`）、Sesame 4（`sesame4`）。SesameOS2 实现同样不在维护范围内。
+> 只修复已发现的问题、不新增功能：Sesame 3（`sesame2`）、WiFi Module 2（`wifiModule2`）、Sesame Bot 1（`sesameBot`）、Sesame Bike 1（`bikeLock`）、Sesame 4（`sesame4`）。SesameOS2 实现同样如此。
 
 ### 生物识别能力
 
@@ -232,7 +232,7 @@ flowchart TB
 
 - 新产品需先在 `CHProductModel` 中登记，并映射到对应的 OS3 Device 实现。
 - 共性行为优先收敛到基础类；产品差异通过独立实现或 Capability 组合完成。
-- `Sources/SesameSDK/Ble/SesameOS2` 仅为历史兼容代码，不属于当前维护范围。
+- `Sources/SesameSDK/Ble/SesameOS2` 为历史兼容代码：只修复已发现的问题，不新增功能。
 
 ## 内部开发
 

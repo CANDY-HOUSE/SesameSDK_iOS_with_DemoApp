@@ -117,7 +117,7 @@ final class Backend: CHBleHost {
 | `shouldUploadHistory`、`postHistory` | 前者が `true` を返すと、読み出した履歴が `postHistory` に渡されます。成功が返ってから SDK がデバイス上のその履歴を削除します | `shouldUploadHistory` で `false` を返す |
 | `postBatteryData` | デバイスが電池データを通知したときに呼ばれます。返したパーセント値は `onBatteryPercentageChanged` で通知されます | 失敗を返す |
 | `postFirmwareVersion` | ファームウェアのバージョンを読み取った後に報告します | 成功を返す |
-| `registerOs2` | OS2 デバイスの登録で、サーバーの署名が必要です（OS2 はメンテナンス対象外） | 失敗を返す |
+| `registerOs2` | OS2 デバイスの登録で、サーバーの署名が必要です（OS2 は既知の不具合の修正のみで、新機能は追加しません） | 失敗を返す |
 
 ### 4. デバイスを検出・登録する
 
@@ -211,7 +211,7 @@ flowchart TB
 | `CHSesameBiometricDeviceImpl` | Open Sensor 1/2、Remote、Remote Nano、Sesame Touch 1/1 Pro/2/2 Pro、Sesame Face 1/1 Pro/1 AI/1 Pro AI/2/2 Pro/2 AI/2 Pro AI/3 |
 | `CHHub3Device` | Hub 3、Hub 3 Pro |
 
-> メンテナンス終了：Sesame 3（`sesame2`）、WiFi Module 2（`wifiModule2`）、Sesame Bot 1（`sesameBot`）、Sesame Bike 1（`bikeLock`）、Sesame 4（`sesame4`）。SesameOS2 実装もメンテナンス対象外です。
+> 既知の不具合の修正のみ・新機能の追加なし：Sesame 3（`sesame2`）、WiFi Module 2（`wifiModule2`）、Sesame Bot 1（`sesameBot`）、Sesame Bike 1（`bikeLock`）、Sesame 4（`sesame4`）。SesameOS2 実装も同様です。
 
 ### 生体認証 Capability
 
@@ -232,7 +232,7 @@ flowchart TB
 
 - 新製品は `CHProductModel` に追加し、対応する OS3 Device 実装へマッピングします。
 - 共通処理は基底クラスへ集約し、製品差分は専用実装または Capability の組み合わせで表現します。
-- `Sources/SesameSDK/Ble/SesameOS2` は互換性維持のための旧実装であり、現在のメンテナンス対象外です。
+- `Sources/SesameSDK/Ble/SesameOS2` は互換性維持のための旧実装です。既知の不具合の修正のみ行い、新機能は追加しません。
 
 ## 内部開発
 

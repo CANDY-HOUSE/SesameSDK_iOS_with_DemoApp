@@ -117,7 +117,7 @@ final class Backend: CHBleHost {
 | `shouldUploadHistory`, `postHistory` | When the former returns `true`, each history record read from the device is passed to `postHistory`; the SDK deletes the record from the device only after success is reported | Return `false` from `shouldUploadHistory` |
 | `postBatteryData` | Called when the device reports battery data. The percentage you report is delivered through `onBatteryPercentageChanged` | Report failure |
 | `postFirmwareVersion` | Reports the firmware version after it is read | Report success |
-| `registerOs2` | Registers an OS2 device and needs a server signature (OS2 is no longer maintained) | Report failure |
+| `registerOs2` | Registers an OS2 device and needs a server signature (OS2 receives fixes for known bugs only, no new features) | Report failure |
 
 ### 4. Discover and register a device
 
@@ -211,7 +211,7 @@ The product range is defined by `CHProductModel` and grouped by the actual Devic
 | `CHSesameBiometricDeviceImpl` | Open Sensor 1/2, Remote, Remote Nano, Sesame Touch 1/1 Pro/2/2 Pro, Sesame Face 1/1 Pro/1 AI/1 Pro AI/2/2 Pro/2 AI/2 Pro AI/3 |
 | `CHHub3Device` | Hub 3, Hub 3 Pro |
 
-> No longer maintained: Sesame 3 (`sesame2`), WiFi Module 2 (`wifiModule2`), Sesame Bot 1 (`sesameBot`), Sesame Bike 1 (`bikeLock`), and Sesame 4 (`sesame4`). SesameOS2 implementations are also outside the current maintenance scope.
+> Known-bug fixes only, no new features: Sesame 3 (`sesame2`), WiFi Module 2 (`wifiModule2`), Sesame Bot 1 (`sesameBot`), Sesame Bike 1 (`bikeLock`), and Sesame 4 (`sesame4`). The same applies to the SesameOS2 implementations.
 
 ### Biometric capabilities
 
@@ -232,7 +232,7 @@ Related APIs: `CHCardCapable`, `CHFingerPrintCapable`, `CHPassCodeCapable`, `CHP
 
 - Add new products to `CHProductModel` and map them to the corresponding OS3 Device implementation.
 - Keep shared behavior in base classes; implement product differences through dedicated implementations or Capability composition.
-- `Sources/SesameSDK/Ble/SesameOS2` contains legacy compatibility code and is outside the current maintenance scope.
+- `Sources/SesameSDK/Ble/SesameOS2` contains legacy compatibility code: it receives fixes for known bugs only, no new features.
 
 ## Internal development
 
