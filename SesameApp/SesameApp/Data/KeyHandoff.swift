@@ -9,9 +9,9 @@ enum KeyHandoff {
     private static let orderKey = "keyHandoff.visibleOrder"
     private static let revisionKey = "keyHandoff.scopeRevision"
 
-    static func initialize(hasLegacyUser: Bool) {
+    static func initialize() {
         guard !defaults.bool(forKey: initializedKey) else { return }
-        defaults.set(hasLegacyUser ? [] : KeyStore.shared.all().map { $0.deviceUUID.uuidString.lowercased() }, forKey: pendingKey)
+        defaults.set(KeyStore.shared.all().map { $0.deviceUUID.uuidString.lowercased() }, forKey: pendingKey)
         defaults.set(true, forKey: initializedKey)
     }
 

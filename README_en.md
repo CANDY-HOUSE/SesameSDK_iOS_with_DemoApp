@@ -70,10 +70,10 @@ Add a Bluetooth usage description to the app's `Info.plist`. To maintain BLE con
 
 ### 3. Initialize
 
-Initialize `CHBleSupport` at launch. `host` is your `CHBleHost`, which provides registration, restricted-key signing and history/battery upload; `keys` is your `CHKeyPersistence`, which saves and deletes keys. `gatewayTenantId` is the identity pool ID WM2 uses when joining Wi-Fi. The SDK does not prescribe a backend or storage. See [CHBleSupport.swift](Sources/SesameSDK/Ble/CHBleSupport.swift).
+Initialize `CHBleSupport` at launch. `host` is your `CHBleHost`, which provides registration, restricted-key signing and history/battery upload; `keys` is your `CHKeyPersistence`, which saves and deletes keys. `gatewayTenantId` is the gateway tenant identifier written to a WM2 when it joins Wi-Fi. The SDK does not prescribe a backend or storage. See [CHBleSupport.swift](Sources/SesameSDK/Ble/CHBleSupport.swift).
 
 ```swift
-CHBleSupport.initialize(host: backend, keys: keyStore, gatewayTenantId: identityPoolId)
+CHBleSupport.initialize(host: backend, keys: keyStore, gatewayTenantId: gatewayTenantId)
 ```
 
 The SDK itself never connects to the cloud. Every step that involves a backend is handed to your app through `CHBleHost`. SesameApp's `BleBackend` forwards them to Biz over the Bridge, which is how this app does it, not something the SDK requires. Using OS3 devices over Bluetooth only needs no server, and can be implemented like this:
@@ -175,7 +175,7 @@ if let device = CHBluetoothCenter.shared.restoreDevice(savedKey) {
 | `SesameApp/SesameApp` | iOS app: WKWebView host (`App`), Bridge (`Bridge`), BLE and settings (`Ble`), keys and legacy data (`Data`), push (`Push`), auto unlock (`AutoUnlock`), external page and startup cover (`UI`) |
 | `SesameApp/NotificationService` | Notification Service Extension for push image attachments |
 | `SesameApp/SesameWatch` | Apple Watch app |
-| `SesameApp/SesameGateway` | Gateway REST client for Siri and Watch (Swift Package) |
+| `SesameApp/SesameApp/Gateway` | Gateway REST client for Siri and Watch (shared by both targets) |
 | `SesameApp/Config` | Biz page domain (xcconfig) |
 
 ## OS3 device architecture
@@ -281,4 +281,4 @@ flowchart TB
 
 Keys are stored in the Keychain (`AfterFirstUnlockThisDeviceOnly`, shared access group), never in WebView storage. Keys in the previous app's `CHDeviceModel.sqlite` move to the Keychain on first launch, and the old file is deleted only after every key reads back. `home.deviceKey` returns only visible or not-yet-uploaded keys.
 
-Amplify is used only for its Auth (Cognito) plugin, to hand over the legacy sign-in.
+A login from the previous native app is not carried over, so users sign in again, and KeyHandoff syncs the keys stored on the device.

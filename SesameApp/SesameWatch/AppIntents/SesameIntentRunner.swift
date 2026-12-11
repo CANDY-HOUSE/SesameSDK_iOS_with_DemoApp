@@ -1,6 +1,5 @@
 import AppIntents
 import Foundation
-import SesameGateway
 import SesameSDK
 
 /// Runs a Siri command on the Watch the same way as on the iPhone: Bluetooth first; within 10 seconds,
@@ -20,8 +19,7 @@ enum SesameIntentRunner {
         defer { ble.stopIntent(target.id) }
         let gateway = GatewayState()
         let lookup = Task {
-            try WatchGateway.configure()
-            gateway.online = try await SesameGateway.shadow(deviceId: key.deviceUUID).gatewayOnline
+            gateway.online = try await WatchGateway.get().shadow(deviceId: key.deviceUUID).gatewayOnline
         }
         defer { lookup.cancel() }
         let deadline = Date().addingTimeInterval(10)
@@ -32,7 +30,7 @@ enum SesameIntentRunner {
             }
             if gateway.online {
                 do {
-                    try await SesameGateway.send(command: operation.command(target.kind), deviceId: key.deviceUUID,
+                    try await WatchGateway.get().send(command: operation.command(target.kind), deviceId: key.deviceUUID,
                                                  secretKey: key.secretKey, history: ble.gatewayHistoryTag())
                 } catch {
                     throw SesameIntentError.failed(target.name)

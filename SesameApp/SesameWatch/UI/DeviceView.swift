@@ -1,4 +1,3 @@
-import SesameGateway
 import SesameSDK
 import SwiftUI
 import WatchKit
@@ -20,9 +19,7 @@ final class DeviceShadow: ObservableObject {
         guard item.gateway, polling == nil, let id = UUID(uuidString: item.id) else { return }
         polling = Task {
             while !Task.isCancelled {
-                if (try? WatchGateway.configure()) != nil {
-                    shadow = try? await SesameGateway.shadow(deviceId: id)
-                }
+                shadow = try? await WatchGateway.get().shadow(deviceId: id)
                 try? await Task.sleep(nanoseconds: 2_000_000_000)
             }
         }
@@ -102,7 +99,7 @@ struct DeviceView: View {
             if state.bleLoggedIn {
                 success = await devices.command(operation, item.id)
             } else if state.gatewayOnline, let key = KeyStore.shared.key(item.id) {
-                success = (try? await SesameGateway.send(command: operation.command(item.kind), deviceId: key.deviceUUID,
+                success = (try? await WatchGateway.get().send(command: operation.command(item.kind), deviceId: key.deviceUUID,
                                                           secretKey: key.secretKey, history: devices.gatewayHistoryTag())) != nil
             }
             WKInterfaceDevice.current().play(success ? .click : .failure)

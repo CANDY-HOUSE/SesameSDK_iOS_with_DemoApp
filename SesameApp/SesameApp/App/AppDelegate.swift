@@ -4,9 +4,9 @@ import UIKit
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        LegacySession.prepareInstall()
+        LegacyMigration.prepareInstall()
         if application.isProtectedDataAvailable { LegacyMigration.run() }
-        CHBleSupport.initialize(host: BleBackend.shared, keys: KeyStore.shared, gatewayTenantId: LegacySession.identityPoolId() ?? "")
+        CHBleSupport.initialize(host: BleBackend.shared, keys: KeyStore.shared, gatewayTenantId: AppConfig.gatewayTenantId)
         PushManager.shared.start(application)
         AutoUnlock.shared.start()
         WatchKeySync.shared.start()

@@ -1,6 +1,5 @@
 import Combine
 import Foundation
-import SesameGateway
 import SesameSDK
 
 /// Bluetooth on the Watch. Only the selected device connects while the app is in front, and only the Siri target while an
@@ -190,7 +189,7 @@ private final class WatchBleHost: CHBleHost {
 
     /// Returns the last probe's result and starts another, as the native Watch app checked on every call.
     func isNetworkAvailable() -> Bool {
-        guard (try? WatchGateway.configure()) != nil, let endpoint = WatchGateway.endpoint else { return false }
+        guard let endpoint = (try? WatchGateway.get())?.endpoint else { return false }
         lock.lock()
         let available = networkAvailable
         let start = !probing
@@ -221,7 +220,7 @@ private final class WatchBleHost: CHBleHost {
     func signGuestKey(deviceId: UUID, token: String, secretKey: String, result: @escaping CHResult<String>) {
         Task {
             do {
-                result(.success(CHResultStateNetworks(input: try await SesameGateway.sign(deviceId: deviceId, token: token, guestKeyId: secretKey))))
+                result(.success(CHResultStateNetworks(input: try await WatchGateway.get().sign(deviceId: deviceId, token: token, guestKeyId: secretKey))))
             } catch {
                 result(.failure(error))
             }
@@ -231,7 +230,7 @@ private final class WatchBleHost: CHBleHost {
     func postHistory(deviceId: UUID, historyHex: String, os3: Bool, result: @escaping CHResult<CHEmpty>) {
         Task {
             do {
-                try await SesameGateway.postHistory(deviceId: deviceId, historyHex: historyHex, os3: os3)
+                try await WatchGateway.get().postHistory(deviceId: deviceId, historyHex: historyHex, os3: os3)
                 result(.success(CHResultStateNetworks(input: CHEmpty())))
             } catch {
                 result(.failure(error))
@@ -246,7 +245,7 @@ private final class WatchBleHost: CHBleHost {
     func postBatteryData(deviceId: UUID, payload: String, result: @escaping CHResult<Int>) {
         Task {
             do {
-                result(.success(CHResultStateNetworks(input: try await SesameGateway.battery(deviceId: deviceId, payload: payload))))
+                result(.success(CHResultStateNetworks(input: try await WatchGateway.get().battery(deviceId: deviceId, payload: payload))))
             } catch {
                 result(.failure(error))
             }

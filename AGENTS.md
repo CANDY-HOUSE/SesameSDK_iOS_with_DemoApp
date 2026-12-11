@@ -22,7 +22,6 @@ iOS Web APP 的原生壳和 Sesame SDK。壳承载 WKWebView，只提供平台�
 
 ## 约定
 
-- amplify-swift 锁定 Exact 2.58.3（工程的包引用和 `SesameApp/SesameGateway/Package.swift`），不放宽：更高版本带入的 aws-sdk-swift 1.7 构建插件，在 iOS 与内嵌的 watchOS 一起编译时报 "Multiple commands produce"。
 - `Date` 不用 `>=` / `<=` 比较，用 `<`、`>` 或 `timeIntervalSince`：Xcode 27.2 的 SDK 下这两个运算符在 iOS 27.2 上会崩溃。
 - `Package.resolved` 被 Xcode 改回旧版本时不要提交：它的 `originHash` 含本机路径，各人机器上不一致。在本机执行 `defaults write com.apple.dt.Xcode IDEPackageOnlyUseVersionsFromResolvedFile -bool YES` 后重开 Xcode 即可。
 - `SesameApp/Config/App.xcconfig` 里的页面地址和 `SESAME_DEV_MAC_IP` 是各人本机的调试配置，改动不提交。

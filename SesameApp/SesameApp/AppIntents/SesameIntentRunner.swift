@@ -1,6 +1,5 @@
 import AppIntents
 import Foundation
-import SesameGateway
 import SesameSDK
 
 /// Runs a Siri command in the app process, as the native Siri extension did: Bluetooth first;
@@ -9,6 +8,10 @@ import SesameSDK
 enum SesameIntentRunner {
     private final class GatewayState {
         var online = false
+    }
+
+    private static func gatewayClient() throws -> SesameGateway {
+        try SesameGateway(debug: AppConfig.buildType == "debug", appIdentifyId: AppIdentity.get())
     }
 
     static func run(_ operation: SesameOperation, on target: SesameDeviceEntity) async throws {
@@ -20,8 +23,7 @@ enum SesameIntentRunner {
         defer { ble.stopIntent() }
         let gateway = GatewayState()
         let lookup = Task {
-            try LegacySession.configure()
-            gateway.online = try await SesameGateway.shadow(deviceId: key.deviceUUID).gatewayOnline
+            gateway.online = try await gatewayClient().shadow(deviceId: key.deviceUUID).gatewayOnline
         }
         defer { lookup.cancel() }
         let deadline = Date().addingTimeInterval(10)
@@ -32,7 +34,7 @@ enum SesameIntentRunner {
             }
             if gateway.online {
                 do {
-                    try await SesameGateway.send(command: operation.command(target.kind), deviceId: key.deviceUUID,
+                    try await gatewayClient().send(command: operation.command(target.kind), deviceId: key.deviceUUID,
                                                  secretKey: key.secretKey, history: ble.gatewayHistoryTag())
                 } catch {
                     throw SesameIntentError.failed(target.name)

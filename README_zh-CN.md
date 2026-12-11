@@ -70,10 +70,10 @@ import SesameSDK
 
 ### 3. 初始化
 
-启动时初始化 `CHBleSupport`。`host` 是提供注册、受限钥匙签名、历史与电量上传的 `CHBleHost`，`keys` 是负责保存和删除钥匙的 `CHKeyPersistence` 实现。`gatewayTenantId` 是 WM2 连接 Wi-Fi 时使用的身份池 ID。SDK 不指定后端通信方式和存储方式，接口见 [CHBleSupport.swift](Sources/SesameSDK/Ble/CHBleSupport.swift)。
+启动时初始化 `CHBleSupport`。`host` 是提供注册、受限钥匙签名、历史与电量上传的 `CHBleHost`，`keys` 是负责保存和删除钥匙的 `CHKeyPersistence` 实现。`gatewayTenantId` 是 WM2 连接 Wi-Fi 时写入的网关租户标识。SDK 不指定后端通信方式和存储方式，接口见 [CHBleSupport.swift](Sources/SesameSDK/Ble/CHBleSupport.swift)。
 
 ```swift
-CHBleSupport.initialize(host: backend, keys: keyStore, gatewayTenantId: identityPoolId)
+CHBleSupport.initialize(host: backend, keys: keyStore, gatewayTenantId: gatewayTenantId)
 ```
 
 SDK 自身不连接云端，需要后端参与的环节都通过 `CHBleHost` 交给应用。SesameApp 的 `BleBackend` 把它们经 Bridge 转给 Biz，这是本 App 的做法，不是 SDK 的要求。只通过蓝牙使用 OS3 设备时不需要服务器，可按下例实现：
@@ -175,7 +175,7 @@ if let device = CHBluetoothCenter.shared.restoreDevice(savedKey) {
 | `SesameApp/SesameApp` | iOS App：WKWebView 宿主（`App`）、Bridge（`Bridge`）、BLE 与设置（`Ble`）、钥匙与旧数据（`Data`）、推送（`Push`）、自动解锁（`AutoUnlock`）、外部网页与启动遮罩（`UI`） |
 | `SesameApp/NotificationService` | 推送图片附件的 Notification Service 扩展 |
 | `SesameApp/SesameWatch` | Apple Watch App |
-| `SesameApp/SesameGateway` | Siri、Watch 使用的网关 REST 客户端（Swift Package） |
+| `SesameApp/SesameApp/Gateway` | Siri、Watch 使用的网关 REST 客户端（两个 target 共用） |
 | `SesameApp/Config` | Biz 页面域名（xcconfig） |
 
 ## OS3 设备架构
@@ -281,4 +281,4 @@ flowchart TB
 
 钥匙保存在 Keychain（`AfterFirstUnlockThisDeviceOnly`，共享组），不放在 WebView 存储中。旧原生版 `CHDeviceModel.sqlite` 中的钥匙首次启动时迁入 Keychain，逐条读回确认后才删除旧文件。`home.deviceKey` 只返回当前可见或待上传的钥匙。
 
-Amplify 只使用 Auth（Cognito）插件，用于交接旧版登录。
+旧原生版的登录不衔接，需重新登录，本机钥匙由 KeyHandoff 同步。

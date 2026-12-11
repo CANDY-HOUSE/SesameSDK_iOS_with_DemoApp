@@ -1,10 +1,21 @@
 import Foundation
 import SesameSDK
 import SQLite3
+import UIKit
 
 enum LegacyMigration {
     private static let appGroup = "group.candyhouse.widget"
     private static let namesMigratedKey = "legacyNamesMigrated"
+    /// Same flag the previous native app wrote, so an upgrade does not look like a fresh install.
+    private static let installedKey = "HasInstalled"
+
+    /// The Keychain outlives an uninstall: a fresh install must not start with the keys of an earlier one.
+    @MainActor
+    static func prepareInstall() {
+        guard !UserDefaults.standard.bool(forKey: installedKey), UIApplication.shared.isProtectedDataAvailable else { return }
+        KeyStore.shared.removeAll()
+        UserDefaults.standard.set(true, forKey: installedKey)
+    }
 
     static func run() {
         guard let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) else { return }

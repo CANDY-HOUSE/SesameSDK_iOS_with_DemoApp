@@ -24,6 +24,14 @@ enum AppConfig {
         return components.url!
     }
 
+    /// Written to a WiFi Module 2 when it joins Wi-Fi. `sesamegateway.json` is not published with the open-source sync.
+    static var gatewayTenantId: String {
+        guard let url = Bundle.main.url(forResource: "sesamegateway", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return "" }
+        return json["gatewayTenantId"] as? String ?? ""
+    }
+
     static var versionName: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "" }
     static var versionCode: Int { Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "") ?? 0 }
 

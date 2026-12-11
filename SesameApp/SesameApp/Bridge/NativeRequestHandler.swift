@@ -54,20 +54,19 @@ final class NativeRequestHandler {
                 ], nil)
 
             case "home.session":
-                let token = try await LegacySession.token()
-                KeyHandoff.initialize(hasLegacyUser: token != nil || LegacySession.retired)
+                LegacyMigration.prepareInstall()
+                KeyHandoff.initialize()
                 reply(true, [
-                    "token": token ?? NSNull(),
-                    "signedIn": token != nil,
+                    "token": NSNull(),
+                    "signedIn": false,
                     "language": host.language(),
-                    "guestIdentityId": LegacySession.guestIdentityId(),
+                    "guestIdentityId": AppIdentity.get(),
                     "capabilities": Self.capabilities
                 ], nil)
 
             case "home.retireSession":
                 KeyHandoff.clearSavedScope()
                 ble.accept([], historyTag: nil, historyName: nil)
-                await LegacySession.retire()
                 reply(true, nil, nil)
 
             case "home.devices":
@@ -173,7 +172,7 @@ final class NativeRequestHandler {
                 AutoUnlock.shared.refreshNotificationSetting()
                 reply(true, [
                     "pushToken": token,
-                    "appIdentifyId": LegacySession.guestIdentityId(),
+                    "appIdentifyId": AppIdentity.get(),
                     "env": await AppEnvironment.collect(),
                     "language": host.language(),
                     "enabled": AutoUnlock.shared.notificationsEnabled,

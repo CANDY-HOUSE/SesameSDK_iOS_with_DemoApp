@@ -70,10 +70,10 @@ import SesameSDK
 
 ### 3. 初期化
 
-起動時に `CHBleSupport` を初期化します。`host` は登録・制限付き鍵の署名・履歴や電池のアップロードを提供する `CHBleHost`、`keys` は鍵の保存と削除を担当する `CHKeyPersistence` の実装です。`gatewayTenantId` は WM2 の Wi-Fi 接続で使う ID プール ID です。SDK は通信方式や保存先を指定しません。インターフェースは [CHBleSupport.swift](Sources/SesameSDK/Ble/CHBleSupport.swift) を参照してください。
+起動時に `CHBleSupport` を初期化します。`host` は登録・制限付き鍵の署名・履歴や電池のアップロードを提供する `CHBleHost`、`keys` は鍵の保存と削除を担当する `CHKeyPersistence` の実装です。`gatewayTenantId` は WM2 の Wi-Fi 接続時に書き込むゲートウェイ用のテナント識別子です。SDK は通信方式や保存先を指定しません。インターフェースは [CHBleSupport.swift](Sources/SesameSDK/Ble/CHBleSupport.swift) を参照してください。
 
 ```swift
-CHBleSupport.initialize(host: backend, keys: keyStore, gatewayTenantId: identityPoolId)
+CHBleSupport.initialize(host: backend, keys: keyStore, gatewayTenantId: gatewayTenantId)
 ```
 
 SDK 自体はクラウドに接続しません。バックエンドが関わる処理はすべて `CHBleHost` を通じてアプリに任されます。SesameApp の `BleBackend` はこれらを Bridge 経由で Biz に渡していますが、これは本アプリの実装であり、SDK の要件ではありません。Bluetooth だけで OS3 デバイスを使う場合、サーバーは不要で、次のように実装できます。
@@ -175,7 +175,7 @@ if let device = CHBluetoothCenter.shared.restoreDevice(savedKey) {
 | `SesameApp/SesameApp` | iOS アプリ：WKWebView ホスト（`App`）、Bridge（`Bridge`）、BLE と設定（`Ble`）、鍵と旧データ（`Data`）、プッシュ（`Push`）、自動解錠（`AutoUnlock`）、外部ページ・起動カバー（`UI`） |
 | `SesameApp/NotificationService` | プッシュ画像添付の Notification Service Extension |
 | `SesameApp/SesameWatch` | Apple Watch アプリ |
-| `SesameApp/SesameGateway` | Siri・Watch 用ゲートウェイ REST クライアント（Swift Package） |
+| `SesameApp/SesameApp/Gateway` | Siri・Watch 用ゲートウェイ REST クライアント（両ターゲットで共用） |
 | `SesameApp/Config` | Biz ページのドメイン（xcconfig） |
 
 ## OS3 デバイス構成
@@ -281,4 +281,4 @@ flowchart TB
 
 鍵は Keychain（`AfterFirstUnlockThisDeviceOnly`、共有グループ）に保存し、WebView ストレージには置きません。旧ネイティブ版の `CHDeviceModel.sqlite` の鍵は初回起動時に Keychain へ移し、読み戻し確認後に旧ファイルを削除します。`home.deviceKey` は表示中または未アップロードの鍵だけを返します。
 
-Amplify は旧ログインの引き継ぎ用の Auth（Cognito）プラグインのみを使用します。
+旧ネイティブ版のログインは引き継がれず、再ログインが必要です。端末内の鍵は KeyHandoff が同期します。

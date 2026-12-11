@@ -10,12 +10,8 @@
 		2944C84A5239C17630303281 /* NotificationService.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6910E5613CF7AED52E0FBF27 /* NotificationService.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		3247B51695527D4BAAFE53CC /* NordicDFU in Frameworks */ = {isa = PBXBuildFile; productRef = 830B5E1EB6AEBD436F5C2D61 /* NordicDFU */; };
 		404A21E9322C8D7E28A7BCFF /* SesameSDK in Frameworks */ = {isa = PBXBuildFile; productRef = E3C2C30A807FD657AB1943EC /* SesameSDK */; };
-		5B5E470E67B7F77A9D229286 /* SesameGateway in Frameworks */ = {isa = PBXBuildFile; productRef = 229BEA64A18FBAF3C7A8A55E /* SesameGateway */; };
-		6A1E5D2B9C3F4A7E8B0D1C23 /* SesameGateway in Frameworks */ = {isa = PBXBuildFile; productRef = 6A1E5D2B9C3F4A7E8B0D1C22 /* SesameGateway */; };
 		7B1C2D3E4F5A6B7C8D9E0F13 /* SesameWatchWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7B1C2D3E4F5A6B7C8D9E0F12 /* SesameWatchWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		82276D4474FBE5169EDADCEB /* SesameSDK in Frameworks */ = {isa = PBXBuildFile; productRef = A8EC01A32AE6A80222F3DC78 /* SesameSDK */; };
-		87BC4CBC7EB59120B44557D1 /* Amplify in Frameworks */ = {isa = PBXBuildFile; productRef = E2BED6613F8C6440DAB4B1C2 /* Amplify */; };
-		93DBD5EB58EA88EBD1CC51BC /* AWSCognitoAuthPlugin in Frameworks */ = {isa = PBXBuildFile; productRef = 844AD3D391F6574DF3F9E05C /* AWSCognitoAuthPlugin */; };
 		E310D67C17BDF27ED6DD4651 /* SesameWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 2D4018CF227A768C18992BBB /* SesameWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -102,7 +98,8 @@
 				AppIntents/SesameIntents.swift,
 				AppIntents/SesameShortcuts.swift,
 				Data/KeyStore.swift,
-				Resources/awsconfiguration.json,
+				Gateway/CMAC.swift,
+				Gateway/SesameGateway.swift,
 				Resources/sesamegateway.json,
 			);
 			target = 03313EDCDB3BA4A9114FD15C /* SesameWatch */;
@@ -172,7 +169,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				404A21E9322C8D7E28A7BCFF /* SesameSDK in Frameworks */,
-				5B5E470E67B7F77A9D229286 /* SesameGateway in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -181,10 +177,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				82276D4474FBE5169EDADCEB /* SesameSDK in Frameworks */,
-				87BC4CBC7EB59120B44557D1 /* Amplify in Frameworks */,
-				93DBD5EB58EA88EBD1CC51BC /* AWSCognitoAuthPlugin in Frameworks */,
 				3247B51695527D4BAAFE53CC /* NordicDFU in Frameworks */,
-				6A1E5D2B9C3F4A7E8B0D1C23 /* SesameGateway in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -259,7 +252,6 @@
 			name = SesameWatch;
 			packageProductDependencies = (
 				E3C2C30A807FD657AB1943EC /* SesameSDK */,
-				229BEA64A18FBAF3C7A8A55E /* SesameGateway */,
 			);
 			productName = SesameWatch;
 			productReference = 2D4018CF227A768C18992BBB /* SesameWatch.app */;
@@ -333,10 +325,7 @@
 			name = SesameApp;
 			packageProductDependencies = (
 				A8EC01A32AE6A80222F3DC78 /* SesameSDK */,
-				E2BED6613F8C6440DAB4B1C2 /* Amplify */,
-				844AD3D391F6574DF3F9E05C /* AWSCognitoAuthPlugin */,
 				830B5E1EB6AEBD436F5C2D61 /* NordicDFU */,
-				6A1E5D2B9C3F4A7E8B0D1C22 /* SesameGateway */,
 			);
 			productName = SesameApp;
 			productReference = 5222556115F818DD3B26BB77 /* Sesame.app */;
@@ -381,8 +370,6 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				1400E93A3331B0AA24AED1A8 /* XCLocalSwiftPackageReference ".." */,
-				6A1E5D2B9C3F4A7E8B0D1C21 /* XCLocalSwiftPackageReference "SesameGateway" */,
-				5C71DD7F598BDC2D479FFB88 /* XCRemoteSwiftPackageReference "amplify-swift" */,
 				935C441ACF84004E338FA9A0 /* XCRemoteSwiftPackageReference "IOS-DFU-Library" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -901,21 +888,9 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ..;
 		};
-		6A1E5D2B9C3F4A7E8B0D1C21 /* XCLocalSwiftPackageReference "SesameGateway" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = SesameGateway;
-		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		5C71DD7F598BDC2D479FFB88 /* XCRemoteSwiftPackageReference "amplify-swift" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/aws-amplify/amplify-swift";
-			requirement = {
-				kind = exactVersion;
-				version = 2.58.3;
-			};
-		};
 		935C441ACF84004E338FA9A0 /* XCRemoteSwiftPackageReference "IOS-DFU-Library" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/NordicSemiconductor/IOS-DFU-Library";
@@ -927,32 +902,14 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		229BEA64A18FBAF3C7A8A55E /* SesameGateway */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = SesameGateway;
-		};
-		6A1E5D2B9C3F4A7E8B0D1C22 /* SesameGateway */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = SesameGateway;
-		};
 		830B5E1EB6AEBD436F5C2D61 /* NordicDFU */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 935C441ACF84004E338FA9A0 /* XCRemoteSwiftPackageReference "IOS-DFU-Library" */;
 			productName = NordicDFU;
 		};
-		844AD3D391F6574DF3F9E05C /* AWSCognitoAuthPlugin */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 5C71DD7F598BDC2D479FFB88 /* XCRemoteSwiftPackageReference "amplify-swift" */;
-			productName = AWSCognitoAuthPlugin;
-		};
 		A8EC01A32AE6A80222F3DC78 /* SesameSDK */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = SesameSDK;
-		};
-		E2BED6613F8C6440DAB4B1C2 /* Amplify */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 5C71DD7F598BDC2D479FFB88 /* XCRemoteSwiftPackageReference "amplify-swift" */;
-			productName = Amplify;
 		};
 		E3C2C30A807FD657AB1943EC /* SesameSDK */ = {
 			isa = XCSwiftPackageProductDependency;
