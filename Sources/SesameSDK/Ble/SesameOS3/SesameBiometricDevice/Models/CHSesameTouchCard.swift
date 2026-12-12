@@ -22,7 +22,7 @@ public class CHSesameTouchCard {
         cardID = data.subdata(in: 2..<(Int(idLength) + 2)).toHexString()
         nameIndex = Int(idLength) + 2
         nameLength = data[nameIndex]
-        cardName = String(data: data.subdata(in: nameIndex + 1..<(nameIndex + Int(nameLength) + 1)), encoding: .utf8) ?? data.subdata(in: nameIndex + 1..<(nameIndex + Int(nameLength) + 1)).toHexString()
+        cardName = data.subdata(in: nameIndex + 1..<(nameIndex + Int(nameLength) + 1)).toHexString()
 
     }
 }
