@@ -25,7 +25,7 @@ iOS Web APP 的原生壳和 Sesame SDK。壳承载 WKWebView，只提供平台�
 - `Date` 不用 `>=` / `<=` 比较，用 `<`、`>` 或 `timeIntervalSince`：Xcode 27.2 的 SDK 下这两个运算符在 iOS 27.2 上会崩溃。
 - `Package.resolved` 被 Xcode 改回旧版本时不要提交：它的 `originHash` 含本机路径，各人机器上不一致。在本机执行 `defaults write com.apple.dt.Xcode IDEPackageOnlyUseVersionsFromResolvedFile -bool YES` 后重开 Xcode 即可。
 - `SesameApp/Config/App.xcconfig` 里的页面地址和 `SESAME_DEV_MAC_IP` 是各人本机的调试配置，改动不提交。
-- 本仓库推送 master 后同步到公开仓库：新增含密钥或内部配置的文件时，同一提交中在 `.github/workflows/sync-to-public.yml` 加排除规则。
+- 本仓库推送 master 后同步到公开仓库：新增含密钥或内部配置的文件时，同一提交中在 `.github/workflows/sync-to-public.yml` 加排除规则；公开仓库编译或运行要用到它时，在 `public-overlay/` 的同一路径放公开版，同步时覆盖过去；被排除的文件新增配置项时，同一提交更新这份公开版。
 - 改动让 README 的内容不再成立时，同一次改动里更新，日、中、英三个版本一起改。
 
 ## 验证

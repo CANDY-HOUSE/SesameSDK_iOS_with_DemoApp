@@ -20,7 +20,7 @@ struct SesameGateway: Sendable {
     private let apiKey: String
     private let appIdentifyId: String
 
-    /// Reads `sesamegateway.json` from the main bundle. It holds the API key and is not published with the open-source sync.
+    /// 從主套件讀取 `sesamegateway.json`（API 金鑰與端點）。
     init(debug: Bool, appIdentifyId: String) throws {
         guard let url = Bundle.main.url(forResource: "sesamegateway", withExtension: "json"),
               let data = try? Data(contentsOf: url),

@@ -28,7 +28,7 @@ flowchart LR
 
 ### 开发环境
 
-- Xcode 15 或更高版本
+- Xcode 15 或更高版本（打开 `SesameApp.xcodeproj` 需要 Xcode 16 或更高版本）
 - Swift 5.9 或更高版本
 - iOS 16 或更高版本 / watchOS 9 或更高版本
 
@@ -175,6 +175,7 @@ if let device = CHBluetoothCenter.shared.restoreDevice(savedKey) {
 | `SesameApp/SesameApp` | iOS App：WKWebView 宿主（`App`）、Bridge（`Bridge`）、BLE 与设置（`Ble`）、钥匙与旧数据（`Data`）、推送（`Push`）、自动解锁（`AutoUnlock`）、外部网页与启动遮罩（`UI`） |
 | `SesameApp/NotificationService` | 推送图片附件的 Notification Service 扩展 |
 | `SesameApp/SesameWatch` | Apple Watch App |
+| `SesameApp/SesameWatchWidget` | Apple Watch 表盘小组件 |
 | `SesameApp/SesameApp/Gateway` | Siri、Watch 使用的网关 REST 客户端（两个 target 共用） |
 | `SesameApp/Config` | Biz 页面域名（xcconfig） |
 
@@ -252,9 +253,11 @@ yarn dev
 
 ```bash
 # Terminal 2: iOS（也可以用 Xcode 打开 SesameApp.xcodeproj 运行）
-cd SesameOS3_iOS/SesameApp
+cd <本仓库>/SesameApp
 xcodebuild -project SesameApp.xcodeproj -scheme SesameApp -destination 'platform=iOS Simulator,name=iPhone 18 Pro' build
 ```
+
+Siri、Watch 与 WiFi Module 2 用到的网关配置为 `SesameApp/SesameApp/Resources/sesamegateway.json`。公开仓库里的是公开版文件，其中 `gatewayTenantId` 是占位值，使用 WiFi Module 2 时换成自己的值。
 
 Bundle ID `co.candyhouse.sesame2`、App Group `group.candyhouse.widget`、Keychain 共享组与旧原生版相同，覆盖安装后保留旧数据。
 

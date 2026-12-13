@@ -28,7 +28,7 @@ App の実行には [Biz](https://github.com/CANDY-HOUSE/biz.candyhouse.co) が�
 
 ### 動作環境
 
-- Xcode 15 以降
+- Xcode 15 以降（`SesameApp.xcodeproj` を開くには Xcode 16 以降）
 - Swift 5.9 以降
 - iOS 16 以降 / watchOS 9 以降
 
@@ -175,6 +175,7 @@ if let device = CHBluetoothCenter.shared.restoreDevice(savedKey) {
 | `SesameApp/SesameApp` | iOS アプリ：WKWebView ホスト（`App`）、Bridge（`Bridge`）、BLE と設定（`Ble`）、鍵と旧データ（`Data`）、プッシュ（`Push`）、自動解錠（`AutoUnlock`）、外部ページ・起動カバー（`UI`） |
 | `SesameApp/NotificationService` | プッシュ画像添付の Notification Service Extension |
 | `SesameApp/SesameWatch` | Apple Watch アプリ |
+| `SesameApp/SesameWatchWidget` | Apple Watch のコンプリケーション |
 | `SesameApp/SesameApp/Gateway` | Siri・Watch 用ゲートウェイ REST クライアント（両ターゲットで共用） |
 | `SesameApp/Config` | Biz ページのドメイン（xcconfig） |
 
@@ -252,9 +253,11 @@ yarn dev
 
 ```bash
 # Terminal 2: iOS（Xcode で SesameApp.xcodeproj を開いて実行しても同じ）
-cd SesameOS3_iOS/SesameApp
+cd <このリポジトリ>/SesameApp
 xcodebuild -project SesameApp.xcodeproj -scheme SesameApp -destination 'platform=iOS Simulator,name=iPhone 18 Pro' build
 ```
+
+Siri・Watch と WiFi Module 2 が使うゲートウェイ設定は `SesameApp/SesameApp/Resources/sesamegateway.json` です。公開リポジトリにあるのは公開用のファイルで、`gatewayTenantId` はプレースホルダーです。WiFi Module 2 を使用する際は自分の値に置き換えます。
 
 Bundle ID `co.candyhouse.sesame2`、App Group `group.candyhouse.widget`、Keychain 共有グループは旧ネイティブ版と同じで、上書きインストールで旧データを引き継ぎます。
 

@@ -24,7 +24,7 @@ enum AppConfig {
         return components.url!
     }
 
-    /// Written to a WiFi Module 2 when it joins Wi-Fi. `sesamegateway.json` is not published with the open-source sync.
+    /// WiFi Module 2 連上 Wi-Fi 時寫入的識別碼，來自 `sesamegateway.json`；讀不到時為空字串。
     static var gatewayTenantId: String {
         guard let url = Bundle.main.url(forResource: "sesamegateway", withExtension: "json"),
               let data = try? Data(contentsOf: url),

@@ -4,7 +4,7 @@
 
 [日本語](README.md) | [简体中文](README_zh-CN.md) | English
 
-The iOS Web App host and the Swift-based Sesame SDK. Pages, accounts and cloud business logic live in [Biz3](https://github.com/CANDY-HOUSE/biz.candyhouse.co); the WebView, Bluetooth and OS features live in iOS (the same architecture as the Android Web App).
+An open-source project containing the iOS Web App host and the Swift-based Sesame SDK. Pages, accounts and cloud business logic live in [Biz3](https://github.com/CANDY-HOUSE/biz.candyhouse.co); the WebView, Bluetooth and OS features live in iOS (the same architecture as the Android Web App).
 
 **Biz owns business logic, iOS owns native capabilities, and the Bridge owns communication.**
 
@@ -28,7 +28,7 @@ Running the app requires [Biz](https://github.com/CANDY-HOUSE/biz.candyhouse.co)
 
 ### Requirements
 
-- Xcode 15 or later
+- Xcode 15 or later (Xcode 16 or later to open `SesameApp.xcodeproj`)
 - Swift 5.9 or later
 - iOS 16 or later / watchOS 9 or later
 
@@ -175,6 +175,7 @@ if let device = CHBluetoothCenter.shared.restoreDevice(savedKey) {
 | `SesameApp/SesameApp` | iOS app: WKWebView host (`App`), Bridge (`Bridge`), BLE and settings (`Ble`), keys and legacy data (`Data`), push (`Push`), auto unlock (`AutoUnlock`), external page and startup cover (`UI`) |
 | `SesameApp/NotificationService` | Notification Service Extension for push image attachments |
 | `SesameApp/SesameWatch` | Apple Watch app |
+| `SesameApp/SesameWatchWidget` | Apple Watch complications |
 | `SesameApp/SesameApp/Gateway` | Gateway REST client for Siri and Watch (shared by both targets) |
 | `SesameApp/Config` | Biz page domain (xcconfig) |
 
@@ -252,9 +253,11 @@ yarn dev
 
 ```bash
 # Terminal 2: iOS (or open SesameApp.xcodeproj in Xcode and run)
-cd SesameOS3_iOS/SesameApp
+cd <this repository>/SesameApp
 xcodebuild -project SesameApp.xcodeproj -scheme SesameApp -destination 'platform=iOS Simulator,name=iPhone 18 Pro' build
 ```
+
+The gateway configuration used by Siri, the Watch and WiFi Module 2 is `SesameApp/SesameApp/Resources/sesamegateway.json`. The public repository carries a public version of this file in which `gatewayTenantId` is a placeholder; replace it with your own value to use WiFi Module 2.
 
 The bundle ID `co.candyhouse.sesame2`, App Group `group.candyhouse.widget` and Keychain access group are unchanged from the previous native app, so an over-the-top install keeps existing data.
 
