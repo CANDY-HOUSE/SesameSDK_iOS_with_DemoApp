@@ -20,7 +20,7 @@ enum AppConfig {
     static var entry: URL {
         var components = URLComponents(url: webOrigin, resolvingAgainstBaseURL: false)!
         components.path = "/"
-        components.queryItems = [URLQueryItem(name: "appHome", value: "1"), URLQueryItem(name: "fromType", value: "app")]
+        components.queryItems = [URLQueryItem(name: "appHome", value: "1")]
         return components.url!
     }
 
