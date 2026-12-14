@@ -9,7 +9,9 @@
 public protocol CHPalmDelegate: AnyObject {
     func onPalmReceiveStart(device: CHSesameConnector)
     func onPalmReceiveEnd(device: CHSesameConnector)
+    /// - Parameter name: 名称的十六进制字符串，与卡片、暗证番号、指纹的 `hexName` 相同。
     func onPalmReceive(device: CHSesameConnector, id: String, name: String, type: UInt8)
+    /// - Parameter name: 名称的十六进制字符串。
     func onPalmChanged(device: CHSesameConnector, id: String, name: String, type: UInt8)
     func onPalmModeChanged(mode: UInt8)
     func onPalmDeleted(palmId: UInt8,isSuccess:Bool)

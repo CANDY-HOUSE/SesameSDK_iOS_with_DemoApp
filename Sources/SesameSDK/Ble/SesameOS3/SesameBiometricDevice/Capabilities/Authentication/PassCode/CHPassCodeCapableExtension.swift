@@ -64,6 +64,11 @@ extension CHPassCodeCapable where Self: CHSesameBiometricDeviceImpl {
         if (!self.isBleAvailable(result)) { return }
         
         let nameData = hexName.data(using: .utf8) ?? Data()
+        // 设备的名称栏位是 20 字节，固件不检查长度，超出会写到栏位之外
+        if nameData.count > 20 {
+            result(.failure(NSError.credentialNameTooLong))
+            return
+        }
         
         sendCommand(.init(.SSM_OS3_PASSCODE_ADD,
                           Data([0xF0, 0x00, UInt8(id.count)]) + id + Data(repeating: 0, count: max(0, 16-id.count)) +
