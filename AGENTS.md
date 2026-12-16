@@ -1,11 +1,11 @@
 # SesameOS3 iOS
 
-iOS Web APP 的原生壳和 Sesame SDK。壳承载 WKWebView，只提供平台能力（BLE、推送、自动解锁、固件升级）和 iOS 专属功能（Siri / App Intents、Watch）；业务规则、页面和文案在 Biz。目录见 README 的「项目结构」，壳与 Bridge 的分工见「职责划分」。
+iOS Web APP 原生壳和 Sesame SDK。壳承载 WKWebView，提供 BLE、推送等平台能力及 Siri / App Intents、Watch 功能。结构与分工见 README。
 
 ## 中心思想（来自 CEO Jerming）
 
 1. **以项目架构师的全局视角去实作去改。** 不要东一块补丁西一块补丁。先看懂整体，找到问题的根，在根上改一次。
-2. **亲眼做全量测试。** Mac 上的 Chrome、iOS 模拟器上的 APP 和 Safari、Android 真机上的 APP 和 Chrome、浅色与深色模式、多语言，都要测到。没看过的不能说「没问题」；没测到的范围要明讲。
+2. **亲眼做全量测试。** PC 浏览器、Android 和 iOS 的 APP 及手机浏览器、浅色与深色模式、多语言，都要测到。没看过的不能说「没问题」；没测到的范围要明讲。
 3. **Apple, Inc. 风格。** 简洁、一致、留白充足。代码也一样：越少越好。
 4. 同一件事只留一套写法。不要 workaround，不要备份文件，不要留下没人用的代码。
 5. 没确认的事不要瞎说瞎猜，给我确认清楚。
@@ -14,22 +14,21 @@ iOS Web APP 的原生壳和 Sesame SDK。壳承载 WKWebView，只提供平台�
 
 ## 改动范围
 
-- 不在壳里复制 Biz 已有的业务逻辑。操作失败时把系统、SDK 给的原因原样传给 Biz，给用户看的句子由 Biz 写。
-- Bridge（`SesameApp/SesameApp/Bridge`）的 action 名、参数、返回结构与 Android 一致：新增或修改时，同时确认 `SesameOS3_Android` 和 Biz 的 `src/services/appBridge.js`。
-- Biz 发布即生效，壳要等用户更新：改 Bridge 时，新 Biz 配旧壳、旧 Biz 配新壳都要能用。
-- OS2（`Sources/SesameSDK/Ble/SesameOS2`：Sesame 3 / 4、Bot 1、Bike 1）和 WiFi Module 2：只修已发现的 bug，不新增功能。
+- 只维护当前 Web APP。清除旧版原生 APP 专用的兼容和迁移逻辑、废弃接口及无用依赖。
+- Biz 负责 Web APP 的页面、文案、业务和云端请求。壳将系统和 SDK 的失败原因原样传给 Biz。
+- Bridge（`SesameApp/SesameApp/Bridge`）只负责通信。改协议时核对 Android 实现和 Biz 的 `src/services/appBridge.js`，确保 action 名、参数、返回结构一致，协调发布顺序。
+- OS2（`Sources/SesameSDK/Ble/SesameOS2`，Sesame 3 / 4、Bot 1、Bike 1）和 WiFi Module 2 只修已发现的 Bug，不新增功能。
 - 新增产品见 README 的「维护约定」。
 
 ## 约定
 
-- `Date` 不用 `>=` / `<=` 比较，用 `<`、`>` 或 `timeIntervalSince`：Xcode 27.2 的 SDK 下这两个运算符在 iOS 27.2 上会崩溃。
-- `Package.resolved` 被 Xcode 改回旧版本时不要提交：它的 `originHash` 含本机路径，各人机器上不一致。在本机执行 `defaults write com.apple.dt.Xcode IDEPackageOnlyUseVersionsFromResolvedFile -bool YES` 后重开 Xcode 即可。
-- `SesameApp/Config/App.xcconfig` 里的页面地址和 `SESAME_DEV_MAC_IP` 是各人本机的调试配置，改动不提交。
-- 本仓库推送 master 后同步到公开仓库：新增含密钥或内部配置的文件时，同一提交中在 `.github/workflows/sync-to-public.yml` 加排除规则；公开仓库编译或运行要用到它时，在 `public-overlay/` 的同一路径放公开版，同步时覆盖过去；被排除的文件新增配置项时，同一提交更新这份公开版。
-- 改动让 README 的内容不再成立时，同一次改动里更新，日、中、英三个版本一起改。
+- `Date` 比较用 `<`、`>` 或 `timeIntervalSince`。Xcode 27.2 SDK 下 `>=` 和 `<=` 会导致 iOS 27.2 崩溃。
+- 不提交 Xcode 因本机路径差异回退的 `Package.resolved`。遇到回退，执行 `defaults write com.apple.dt.Xcode IDEPackageOnlyUseVersionsFromResolvedFile -bool YES` 后重开 Xcode。
+- 不提交 `SesameApp/Config/App.xcconfig` 中页面地址和 `SESAME_DEV_MAC_IP` 的本机调试改动。
+- `master` 同步到公开仓库。含密钥或内部配置的文件须在同一提交中加入 `.github/workflows/sync-to-public.yml` 的排除项。编译或运行所需的公开版放在 `public-overlay/` 同路径，配置项变更时同一提交更新。
+- 改动影响 README 时，同步更新日、中、英三版。
 
 ## 验证
 
-- 用 Xcode 编译，在模拟器上 Run，实际操作改到的功能；页面来自本机 Biz，配置见 README 的「内部开发」。
-- 模拟器没有蓝牙、相机、NFC、推送：这些能力的改动要在真机上确认。
-- 原生自绘的文案（权限弹窗、通知、Siri / App Intents、Watch）有改动时，`ja`、`en`、`zh-Hans`、`zh-Hant` 四种语言都看。
+- 用 Xcode 编译并 Run，在真机或模拟器验证改动。BLE、相机、NFC、推送等能力须用真机。本机 Biz 配置见 README「内部开发」。
+- 原生文案（权限弹窗、通知、Siri / App Intents、Watch 等）改动后逐一查看 `ja`、`en`、`zh-Hans`、`zh-Hant`。
