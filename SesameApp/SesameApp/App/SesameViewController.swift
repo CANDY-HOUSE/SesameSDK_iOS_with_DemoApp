@@ -55,9 +55,14 @@ final class SesameViewController: UIViewController, WKNavigationDelegate, WKUIDe
 
     private func reloadEntry() {
         startupDocumentFailed = false
-        bridge.reset()
+        resetBridge()
         web.stopLoading()
         web.load(URLRequest(url: AppConfig.entry))
+    }
+
+    private func resetBridge() {
+        webReady = false
+        bridge.reset()
     }
 
     // On a fresh install the entry load fails while the system network permission prompt is still open.
@@ -111,8 +116,8 @@ final class SesameViewController: UIViewController, WKNavigationDelegate, WKUIDe
             if let key = device.getKey() { KeyHandoff.add(key) }
         }
         PushManager.shared.changed = { [weak self] in self?.emit("push") }
-        PushManager.shared.open = { [weak self] target in
-            guard let self, self.webReady else { return false }
+        AppNavigation.present = { [weak self] target in
+            guard let self, self.webReady, !self.startupDocumentFailed, self.bridge.isTrusted(self.web.url) else { return false }
             switch target {
             case .route(let route):
                 self.externalPage?.close()
@@ -269,11 +274,10 @@ final class SesameViewController: UIViewController, WKNavigationDelegate, WKUIDe
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
         startupDocumentFailed = false
         startupCover.begin()
-        bridge.reset()
+        resetBridge()
         registration.close()
         ble.peripheralSettings.close()
         discovering = false
-        webReady = false
     }
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
@@ -285,7 +289,7 @@ final class SesameViewController: UIViewController, WKNavigationDelegate, WKUIDe
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         bridge.connect(webView)
         webReady = true
-        PushManager.shared.deliverPending()
+        AppNavigation.deliverPending()
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
@@ -308,7 +312,7 @@ final class SesameViewController: UIViewController, WKNavigationDelegate, WKUIDe
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         startupCover.begin()
-        bridge.reset()
+        resetBridge()
         externalPage?.close()
         webView.load(URLRequest(url: AppConfig.entry))
     }

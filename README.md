@@ -280,6 +280,7 @@ flowchart TB
 - ネイティブ → ページ：`__sesameNativeReceive`。メッセージ形式（`{action, requestId, ...}`、`{type, data}`）とアクション名は Android と同じです。
 - ドキュメントが切り替わると Bridge の世代を進め、未完了の要求と遅れた応答を破棄します。
 - 外部ページは Bridge を持たない別の WKWebView で開き、http・mailto・tel はシステムに渡します。カメラ・マイクは信頼元にのみ許可します。
+- `https://biz.candyhouse.co/assistant#<引き継ぎコード>` は Universal Links とアプリ内ブラウザで共通です。iOS は小文字の 16 進数 64 桁だけを受け付け、Biz の準備ができるとプッシュ通知と同じ `navigate` イベントを送ります。本人確認と会話の復元は Biz が担当します。Universal Links を利用するには、Biz 側の `apple-app-site-association` にアプリ ID とパス `/assistant` を登録します。
 - iOS には戻るキーがないため、左端からのスワイプで Biz に `back` を送ります（タブのルート画面では何もしません）。
 
 鍵は Keychain（`AfterFirstUnlockThisDeviceOnly`、共有グループ）に保存し、WebView ストレージには置きません。旧ネイティブ版の `CHDeviceModel.sqlite` の鍵は初回起動時に Keychain へ移し、読み戻し確認後に旧ファイルを削除します。`home.deviceKey` は表示中または未アップロードの鍵だけを返します。

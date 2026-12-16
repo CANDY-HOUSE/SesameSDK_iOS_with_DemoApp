@@ -73,6 +73,9 @@ final class ExternalPage: NSObject, WKNavigationDelegate {
         guard navigationAction.targetFrame?.isMainFrame != false, let url = navigationAction.request.url else {
             return decisionHandler(.allow)
         }
+        if AppNavigation.openAssistantLink(url) {
+            return decisionHandler(.cancel)
+        }
         switch url.scheme?.lowercased() {
         case "https":
             if navigationAction.targetFrame == nil {

@@ -280,6 +280,7 @@ flowchart TB
 - Native → page: `__sesameNativeReceive`. The message formats (`{action, requestId, ...}`, `{type, data}`) and action names match Android.
 - When the main document changes, the Bridge advances its generation and drops unfinished requests and late replies.
 - External pages open in a separate WKWebView without the Bridge; http, mailto and tel go to the system. Camera and microphone are granted only to the trusted origin.
+- Universal Links and the in-app browser accept `https://biz.candyhouse.co/assistant#<handoff-code>` with exactly 64 lowercase hexadecimal characters. Once Biz is ready, iOS forwards the route through the same `navigate` event used for notifications. Biz verifies the account and resumes the conversation. Universal Links require the app ID and the `/assistant` path in the Biz site's `apple-app-site-association` file.
 - iOS has no back key: a swipe from the left edge sends `back` to Biz (nothing happens on a root tab).
 
 Keys are stored in the Keychain (`AfterFirstUnlockThisDeviceOnly`, shared access group), never in WebView storage. Keys in the previous app's `CHDeviceModel.sqlite` move to the Keychain on first launch, and the old file is deleted only after every key reads back. `home.deviceKey` returns only visible or not-yet-uploaded keys.

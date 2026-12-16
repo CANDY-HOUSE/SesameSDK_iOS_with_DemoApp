@@ -280,6 +280,7 @@ flowchart TB
 - 原生 → 页面：`__sesameNativeReceive`。消息格式（`{action, requestId, ...}`、`{type, data}`）与 action 名称与 Android 相同。
 - 主文档切换时 Bridge 递增代次，丢弃未完成的请求和迟到的回复。
 - 外部网页在不接 Bridge 的独立 WKWebView 中打开，http、mailto、tel 交给系统；摄像头、麦克风只授权给可信来源。
+- Universal Links 和应用内浏览器共用 `https://biz.candyhouse.co/assistant#<交接码>`。iOS 只接受 64 位小写十六进制交接码，等 Biz 就绪后通过与推送共用的 `navigate` 事件传递路径。Biz 负责验证账号和恢复对话。Universal Links 需要在 Biz 的 `apple-app-site-association` 文件中登记应用 ID 和 `/assistant` 路径。
 - iOS 没有返回键：从左边缘滑动时向 Biz 发送 `back`（根 Tab 页不处理）。
 
 钥匙保存在 Keychain（`AfterFirstUnlockThisDeviceOnly`，共享组），不放在 WebView 存储中。旧原生版 `CHDeviceModel.sqlite` 中的钥匙首次启动时迁入 Keychain，逐条读回确认后才删除旧文件。`home.deviceKey` 只返回当前可见或待上传的钥匙。

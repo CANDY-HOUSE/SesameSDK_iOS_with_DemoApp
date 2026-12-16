@@ -4,18 +4,11 @@ import UserNotifications
 /// APNs token and notification taps; Biz owns subscription, binding and what a push means.
 @MainActor
 final class PushManager: NSObject, UNUserNotificationCenterDelegate {
-    enum Target {
-        case route(String)
-        case webPage(URL)
-    }
-
     static let shared = PushManager()
 
     var changed: (() -> Void)?
-    var open: ((Target) -> Bool)?
     private(set) var token: String? = UserDefaults.standard.string(forKey: "apnsToken")
     private var waiters: [CheckedContinuation<String?, Never>] = []
-    private var pending: Target?
 
     static var platform: String {
 #if DEBUG
@@ -61,12 +54,6 @@ final class PushManager: NSObject, UNUserNotificationCenterDelegate {
         changed?()
     }
 
-    /// Delivers a tap that arrived before the page could navigate.
-    func deliverPending() {
-        guard let target = pending, open?(target) == true else { return }
-        pending = nil
-    }
-
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                             withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
         let content = notification.request.content
@@ -84,11 +71,10 @@ final class PushManager: NSObject, UNUserNotificationCenterDelegate {
         Task { @MainActor in
             self.received()
             if let route, route.hasPrefix("/"), !route.hasPrefix("//") {
-                self.pending = .route(route)
+                AppNavigation.route(route).open()
             } else if let url, let target = URL(string: url), target.scheme == "https", action == nil || action == "" || action == "open_webview" {
-                self.pending = .webPage(target)
+                AppNavigation.webPage(target).open()
             }
-            self.deliverPending()
             completionHandler()
         }
     }
