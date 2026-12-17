@@ -19,6 +19,7 @@ extension CHWifiModule2Device {
             result(.failure(NSError.bleInvalidAction))
             return
         }
+        deviceStatus = .registering()
 
         commandQueue = DispatchQueue(label: "wm2-history", qos: .userInitiated)
 
@@ -52,7 +53,9 @@ extension CHWifiModule2Device {
                 self.sesame2KeyData = deviceKey
                 CHBleSupport.keys.save(deviceKey)
                 result(.success(CHResultStateNetworks(input: CHEmpty())))
-            } 
+            } else {
+                self.deviceStatus = .readyToRegister()
+            }
         }
     }
     

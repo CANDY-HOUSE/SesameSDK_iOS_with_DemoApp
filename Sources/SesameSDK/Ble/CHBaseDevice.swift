@@ -63,7 +63,14 @@ class CHBaseDevice: NSObject, CBPeripheralDelegate {
     lazy var appKeyPair = ECC.generate()
     public var rssi: NSNumber?
     public var txPowerLevel:Int?
-    public var isRegistered: Bool = true
+    public var isRegistered: Bool = true {
+        didSet {
+            // 连上时设备还没注册，这条连接不会登录；设备被注册后断开，重连时才登录。
+            if isRegistered, deviceStatus == .readyToRegister() {
+                disconnect { _ in }
+            }
+        }
+    }
     public var deviceId: UUID!
     var characteristic: CBCharacteristic?
     var peripheral: CBPeripheral! {
