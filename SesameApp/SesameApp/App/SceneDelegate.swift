@@ -14,11 +14,6 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
     }
 
-    func sceneDidDisconnect(_ scene: UIScene) {
-        guard let host = window?.rootViewController as? SesameViewController, host.isViewLoaded else { return }
-        host.resetBridge()
-    }
-
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
         guard userActivity.activityType == NSUserActivityTypeBrowsingWeb, let url = userActivity.webpageURL else { return }
         _ = AppNavigation.openAssistantLink(url)

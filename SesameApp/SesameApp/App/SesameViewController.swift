@@ -60,11 +60,9 @@ final class SesameViewController: UIViewController, WKNavigationDelegate, WKUIDe
         web.load(URLRequest(url: AppConfig.entry))
     }
 
-    func resetBridge() {
+    private func resetBridge() {
         webReady = false
         bridge.reset()
-        requests.auth.cancel()
-        externalPage?.closeShop()
     }
 
     // On a fresh install the entry load fails while the system network permission prompt is still open.
@@ -88,8 +86,7 @@ final class SesameViewController: UIViewController, WKNavigationDelegate, WKUIDe
             },
             snapshot: { [weak self] in self?.ble.snapshot() },
             showRoute: { [weak self] in self?.currentRoute = $0 },
-            externalPage: { [weak self] in self?.externalPage },
-            openWebPage: { [weak self] in self?.openWebPage($0, shop: $1) },
+            openWebPage: { [weak self] in self?.openWebPage($0) },
             openExternal: { UIApplication.shared.open($0) },
             haptic: { duration in
                 // A timed vibration on Android; the former native lock tap used .heavy. Untimed is a slider tick.
@@ -225,11 +222,11 @@ final class SesameViewController: UIViewController, WKNavigationDelegate, WKUIDe
         }
     }
 
-    private func openWebPage(_ url: URL, shop: ShopAuth? = nil) {
+    private func openWebPage(_ url: URL) {
         externalPage?.close()
-        externalPage = ExternalPage(url: url, shop: shop, in: view, openExternal: { UIApplication.shared.open($0) }) { [weak self] failed in
+        externalPage = ExternalPage(url: url, in: view, openExternal: { UIApplication.shared.open($0) }) { [weak self] in
             self?.externalPage = nil
-            if failed { self?.emit("error", "shop_failed") }
+            self?.emit("webPageClosed")
         }
     }
 
@@ -251,7 +248,6 @@ final class SesameViewController: UIViewController, WKNavigationDelegate, WKUIDe
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-        if let url = navigationAction.request.url, AppNavigation.isAuthCallback(url) { return decisionHandler(.cancel) }
         guard navigationAction.targetFrame?.isMainFrame != false, let url = navigationAction.request.url else {
             return decisionHandler(.allow)
         }

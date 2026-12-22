@@ -10,8 +10,7 @@ final class NativeRequestHandler {
         var uiReady: () -> Void
         var snapshot: () -> Void
         var showRoute: (AppRoute) -> Void
-        var externalPage: () -> ExternalPage?
-        var openWebPage: (URL, ShopAuth?) -> Void
+        var openWebPage: (URL) -> Void
         var openExternal: (URL) -> Void
         var haptic: (Int) -> Void
         var setAppearance: (AppAppearance) -> Void
@@ -21,10 +20,8 @@ final class NativeRequestHandler {
         var presenter: () -> UIViewController?
     }
 
-    static let capabilities = ["voiceShortcut", "shopAuth"] +
-        (SystemAuth.supported ? ["systemAuth"] : [])
+    static let capabilities = ["voiceShortcut"]
 
-    let auth = SystemAuth()
     private let host: Host
     private let ble: BleController
     private let registration: BleRegistrationController
@@ -65,23 +62,9 @@ final class NativeRequestHandler {
                 ], nil)
 
             case "home.retireSession":
-                auth.cancel()
-                host.externalPage()?.closeShop()
                 KeyHandoff.clearSavedScope()
                 ble.accept([], historyTag: nil, historyName: nil)
                 reply(true, nil, nil)
-
-            case "home.auth.open":
-                try Task.checkCancellation()
-                guard let url = json["url"] as? String, let state = json["state"] as? String,
-                      let window = host.presenter()?.viewIfLoaded?.window,
-                      window.windowScene?.activationState == .foregroundActive else { throw RequestError.invalid }
-                auth.open(url, state: state, window: window, reply: reply)
-
-            case "home.auth.cancel":
-                try Task.checkCancellation()
-                guard let state = json["state"] as? String else { throw RequestError.invalid }
-                reply(true, ["cancelled": auth.cancel(state: state)], nil)
 
             case "home.devices":
                 guard let devices = json["devices"] as? [[String: Any]] else { throw RequestError.invalid }
@@ -197,31 +180,9 @@ final class NativeRequestHandler {
                 host.showRoute(AppRoute(json))
                 reply(true, nil, nil)
 
-            case "home.shop.open":
-                try Task.checkCancellation()
-                guard let store = json["store"] as? String, let visit = json["visit"] as? String, host.externalPage() == nil,
-                      host.presenter()?.viewIfLoaded?.window?.windowScene?.activationState == .foregroundActive,
-                      let shop = ShopAuth(store: store, visit: visit, reply: { id, error in
-                          reply(id != nil, id.map { ["id": $0] }, error)
-                      }) else { throw RequestError.invalid }
-                host.openWebPage(shop.start, shop)
-
-            case "home.shop.exchange":
-                try Task.checkCancellation()
-                guard let store = json["store"] as? String, let visit = json["visit"] as? String, let id = json["id"] as? String,
-                      let path = json["path"] as? String, json["handoff"] == nil || json["handoff"] is String else { throw RequestError.invalid }
-                let opened = host.externalPage()?.exchange(store: store, visit: visit, id: id, path: path, handoff: json["handoff"] as? String)
-                guard opened == true else { return reply(false, nil, "shop_cancelled") }
-                reply(true, ["opened": true], nil)
-
-            case "home.shop.cancel":
-                try Task.checkCancellation()
-                guard let visit = json["visit"] as? String else { throw RequestError.invalid }
-                reply(true, ["cancelled": host.externalPage()?.closeShop(visit: visit) ?? false], nil)
-
             case "home.openWebPage":
                 let url = try Self.url(json, schemes: ["https"])
-                host.openWebPage(url, nil)
+                host.openWebPage(url)
                 reply(true, nil, nil)
 
             case "home.external":
@@ -294,7 +255,7 @@ final class NativeRequestHandler {
     }
 
     private static func url(_ json: [String: Any], schemes: Set<String>) throws -> URL {
-        guard let text = json["url"] as? String, let url = URL(string: text), !AppNavigation.isAuthCallback(url),
+        guard let text = json["url"] as? String, let url = URL(string: text),
               let scheme = url.scheme?.lowercased(), schemes.contains(scheme) else {
             throw URLError(.unsupportedURL)
         }
