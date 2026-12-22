@@ -9,15 +9,23 @@ import Foundation
 extension CHFingerPrintCapable where Self: CHFingerPrintHost {
     func fingerPrints( result: @escaping (CHResult<CHEmpty>)) {
         if (!self.isBleAvailable(result)) { return }
-        sendCommand(.init(.SSM_OS3_FINGERPRINT_GET), isCipher: .ciphertext) { _ in
-            result(.success(CHResultStateNetworks(input: CHEmpty())))
+        sendCommand(.init(.SSM_OS3_FINGERPRINT_GET), isCipher: .ciphertext) { response in
+            if response.cmdResultCode == .success {
+                result(.success(CHResultStateNetworks(input: CHEmpty())))
+            } else {
+                result(.failure(self.errorFromResultCode(response.cmdResultCode)))
+            }
         }
     }
     
     func fingerPrintDelete(ID: String, result: @escaping (CHResult<CHEmpty>)) {
         if (!self.isBleAvailable(result)) { return }
-        sendCommand(.init(.SSM_OS3_FINGERPRINT_DELETE,ID.hexStringtoData()), isCipher: .ciphertext) { _ in
-            result(.success(CHResultStateNetworks(input: CHEmpty())))
+        sendCommand(.init(.SSM_OS3_FINGERPRINT_DELETE,ID.hexStringtoData()), isCipher: .ciphertext) { response in
+            if response.cmdResultCode == .success {
+                result(.success(CHResultStateNetworks(input: CHEmpty())))
+            } else {
+                result(.failure(self.errorFromResultCode(response.cmdResultCode)))
+            }
         }
     }
     
@@ -28,9 +36,13 @@ extension CHFingerPrintCapable where Self: CHFingerPrintHost {
         L.d("idData???=>", idData)
         let payload = Data([UInt8(idData.count)]) + idData + hexName.hexStringtoData()
         L.d("TouchDevice payload =>",payload.toHexLog())
-        sendCommand(.init(.SSM_OS3_FINGERPRINT_CHANGE, payload), isCipher: .ciphertext) { _ in
-            L.d("[TouchDevice][fingerPrintsChange][ok]")
-            result(.success(CHResultStateNetworks(input: CHEmpty())))
+        sendCommand(.init(.SSM_OS3_FINGERPRINT_CHANGE, payload), isCipher: .ciphertext) { response in
+            if response.cmdResultCode == .success {
+                L.d("[TouchDevice][fingerPrintsChange][ok]")
+                result(.success(CHResultStateNetworks(input: CHEmpty())))
+            } else {
+                result(.failure(self.errorFromResultCode(response.cmdResultCode)))
+            }
         }
     }
     
@@ -38,16 +50,24 @@ extension CHFingerPrintCapable where Self: CHFingerPrintHost {
         if (!self.isBleAvailable(result)) { return }
         
         sendCommand(.init(.SSM_OS3_FINGERPRINT_MODE_GET), isCipher: .ciphertext) { response in
-            L.d("[TouchDevice][fingerPrintModeGet]",response.data[0])
-            result(.success(CHResultStateNetworks(input: response.data[0])))
+            if response.cmdResultCode == .success, let mode = response.data.first {
+                L.d("[TouchDevice][fingerPrintModeGet]",mode)
+                result(.success(CHResultStateNetworks(input: mode)))
+            } else {
+                result(.failure(self.errorFromResultCode(response.cmdResultCode)))
+            }
         }
     }
     
     func fingerPrintModeSet(mode: UInt8, result: @escaping (CHResult<CHEmpty>)) {
         if (!self.isBleAvailable(result)) { return }
         
-        sendCommand(.init(.SSM_OS3_FINGERPRINT_MODE_SET,Data([mode])), isCipher: .ciphertext) { _ in
-            result(.success(CHResultStateNetworks(input: CHEmpty())))
+        sendCommand(.init(.SSM_OS3_FINGERPRINT_MODE_SET,Data([mode])), isCipher: .ciphertext) { response in
+            if response.cmdResultCode == .success {
+                result(.success(CHResultStateNetworks(input: CHEmpty())))
+            } else {
+                result(.failure(self.errorFromResultCode(response.cmdResultCode)))
+            }
         }
     }
     

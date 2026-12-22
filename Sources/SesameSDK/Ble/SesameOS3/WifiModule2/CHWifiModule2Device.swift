@@ -16,9 +16,13 @@ final class CHWifiModule2Device: CHBaseDevice, CHWifiModule2, CHDeviceUtil {
             return
         }
         deviceStatus = .bleLogining()
-        commandQueue = DispatchQueue(label: "wm2-history", qos: .userInitiated)
-        self.cipher = SesameOS3BleCipher(name: self.deviceId!.uuidString, sessionKey: secretKeyData,  sessionToken: wifiModule2Token)
-        sendCommand(.init(.loginWM2, CC.CMAC.AESCMAC(wifiModule2Token, key: secretKeyData)), isCipher: .plaintext) { _ in}
+        self.cipher = SesameOS3BleCipher(sessionKey: secretKeyData,  sessionToken: wifiModule2Token)
+        sendCommand(.init(.loginWM2, CC.CMAC.AESCMAC(wifiModule2Token, key: secretKeyData)), isCipher: .plaintext) { response in
+            // 登录失败就断开，等下一条广播重连。
+            if response.cmdResultCode != .success {
+                self.link?.close()
+            }
+        }
     }
 
     var sesame2Keys = [String: String]() {
@@ -28,18 +32,55 @@ final class CHWifiModule2Device: CHBaseDevice, CHWifiModule2, CHDeviceUtil {
     }
     
     var cipher: SesameOS3BleCipher?
-    var deviceIR: String {
-        let noDashUUID = deviceId.uuidString.replacingOccurrences(of: "-", with: "")
-        return String(noDashUUID.prefix(24))
-    }
-    var iotShadowName: String {
-        deviceId.uuidString.substring(with: 24..<36)
-    }
 
     var mechSetting: CHWifiModule2MechSettings? = CHWifiModule2MechSettings()
 
     var wifiModule2Token: Data?
-    
+
+    override var linkSpec: BleLink.Spec {
+        .init(
+            service: CBUUID(string: "1B7E8251-2877-41C3-B46E-CF057C562524"),
+            write: CBUUID(string: "ACA0EF7C-EEAA-48AD-9508-19A6CEF6B356"),
+            notify: CBUUID(string: "8AC32D3f-5CB9-4D44-BEC2-EE689169F626")
+        )
+    }
+
+    // 固件设置 SSID 失败时，回包的指令码写成了设置密码，只能按发送顺序对应回包，所以一次只发一条。
+    let commands = BleCommands<WifiModule2CmdResponsePayload>(serial: true)
+
+    override func onLinkEnded() {
+        cipher = nil
+        wifiModule2Token = nil
+        commands.failAll()
+    }
+
+    override func onLinkSegment(_ type: SesameBleSegmentType, _ data: Data) {
+        if type == .plaintext {
+            parseNotifyPayload(data)
+        } else if type == .ciphertext, let cipher {
+            parseNotifyPayload(cipher.decrypt(data))
+        }
+    }
+
+    /// 每条指令都会回调一次：设备回包，或没能发出、超时、断线时结果码为 unknown 的回包。
+    func sendCommand(_ payload:WifiModule2Payload,
+                     isCipher: SesameBleSegmentType = .ciphertext,
+                     onResponse: WifiModule2ResponseCallback? = nil) {
+        BleQueue.post {
+            let failure = WifiModule2CmdResponsePayload(Data([payload.actionCode.rawValue, SesameResultCode.unknown.rawValue]))!
+            guard let link = self.link, link.isOpen else {
+                onResponse?(failure)
+                return
+            }
+            self.commands.submit(payload.actionCode.rawValue, send: {
+                // 加密带计数器，必须在真正发出时才加密，顺序才和设备一致。
+                guard isCipher == .ciphertext else { return link.send(.plaintext, payload.toDataWithHeader()) }
+                guard let cipher = self.cipher, let message = try? payload.toDataWithHeader(withCipher: cipher) else { return false }
+                return link.send(.ciphertext, message)
+            }) { onResponse?($0 ?? failure) }
+        }
+    }
+
     var advertisement: BleAdv? {
         didSet{
             guard let advertisement = advertisement  else {
@@ -76,62 +117,9 @@ final class CHWifiModule2Device: CHBaseDevice, CHWifiModule2, CHDeviceUtil {
             }
         }
     }
-
-    // MARK: - checkBleState
-    func checkBleState<T>(_ result: @escaping (CHResult<T>)) -> Bool  {
-        var isOK = true
-        if CHBluetoothCenter.shared.centralManager.state == .unauthorized {
-            result(.failure(NSError.bleUnauthorized))
-            isOK = false
-        }
-        
-        if CHBluetoothCenter.shared.centralManager.state == .poweredOff {
-            result(.failure(NSError.blePoweredOff))
-            isOK = false
-        }
-        
-        if deviceStatus.loginStatus == .unlogined {
-            result(.failure(NSError.deviceNotLoggedIn))
-            isOK = false
-        }
-        
-        return isOK
-
-    }
-
 }
 
 extension CHWifiModule2Device {
-    // MARK: - getSesame2s
-//    func getCHDevices(result: @escaping CHResult<CHEmpty>) {
-//        //        L.d("wm2", "sdk", "returen sesame2Keys")
-//        (self.delegate as? CHWifiModule2Delegate)?.onSesame2KeysChanged(device: self, sesame2keys: sesame2Keys)
-//        result(.success(.init(input: CHEmpty())))
-//    }
-    
-    // MARK: - insertSesame2
-    func insertSesame2(_ sesame2: CHSesame2, result: @escaping CHResult<CHEmpty>) {
-        if (!self.isBleAvailable(result)) { return }
-        guard let keyData = sesame2.getKey() else {
-            return
-        }
-        
-        let noDashUUID = sesame2.deviceId.uuidString.replacingOccurrences(of: "-", with: "", options: [], range: nil)
-        var base64Key = noDashUUID.hexStringtoData().base64EncodedString()
-        base64Key = base64Key.replacingOccurrences(of: "=", with: "", options: [], range: nil)
-        let sesame2IR = base64Key.data(using: .utf8)!
-        
-        let publicKey = keyData.sesame2PublicKey.hexStringtoData()
-        let secretKey = keyData.secretKey.hexStringtoData()
-        let deviceId = sesame2.deviceId.uuidString.uppercased().data(using: .utf8)!
-        
-        let allKey = sesame2IR + publicKey + secretKey + deviceId
-        
-        sendCommand(.init(.addSesame2, allKey)) { response in
-            result(.success(.init(input: CHEmpty())))
-        }
-    }
-    
     // MARK: - insertSesame2 (ss5 + ss5 pro insertSesame)
     func insertSesame(_ device: CHDevice, result: @escaping CHResult<CHEmpty>) {
         L.d("[wm2]添加ssm")
@@ -158,7 +146,11 @@ extension CHWifiModule2Device {
         let allKey = sesame2IR + publicKeyData + secretKeyData + deviceId
 
         sendCommand(.init(.addSesame2, allKey)) { response in
-            result(.success(.init(input: CHEmpty())))
+            if response.cmdResultCode == .success {
+                result(.success(.init(input: CHEmpty())))
+            } else {
+                result(.failure(self.errorFromResultCode(response.cmdResultCode)))
+            }
         }
     }
     
@@ -166,13 +158,16 @@ extension CHWifiModule2Device {
     func removeSesame(tag: String, result: @escaping CHResult<CHEmpty>) {
         if (!self.isBleAvailable(result)) { return }
         sendCommand(.init(.deleteSesame2, tag.data(using: .utf8))) { cmdResult in
-            result(.success(.init(input: CHEmpty())))
+            if cmdResult.cmdResultCode == .success {
+                result(.success(.init(input: CHEmpty())))
+            } else {
+                result(.failure(self.errorFromResultCode(cmdResult.cmdResultCode)))
+            }
         }
     }
     
     // MARK: - setWifiSSID
     func setWifiSSID(_ ssid: String, result: @escaping (CHResult<CHEmpty>)) {
-        //        self.setWifiSSIDResult = result
         if (!self.isBleAvailable(result)) { return }
         sendCommand(.init(.updateWifiSSID, ssid.data(using: .utf8))) { response in
             result(.success(.init(input: CHEmpty())))
@@ -181,7 +176,6 @@ extension CHWifiModule2Device {
     
     // MARK: - setWifiPassword
     func setWifiPassword(_ password: String, result: @escaping (CHResult<CHEmpty>)) {
-        //        self.setWifiPasswordResult = result
         if (!self.isBleAvailable(result)) { return }
         sendCommand(.init(.updateWifiPassword, password.data(using: .utf8))) { response in
             result(.success(.init(input: CHEmpty())))
@@ -204,7 +198,11 @@ extension CHWifiModule2Device {
     func updateFirmware(result: @escaping CHResult<CBPeripheral?>) {
         if (!self.isBleAvailable(result)) { return }
         sendCommand(.init(.openOTAServer)) { response in
-            result(.success(.init(input: nil)))
+            if response.cmdResultCode == .success {
+                result(.success(.init(input: nil)))
+            } else {
+                result(.failure(self.errorFromResultCode(response.cmdResultCode)))
+            }
         }
     }
     

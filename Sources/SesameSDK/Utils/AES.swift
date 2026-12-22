@@ -6,7 +6,6 @@
 //  Copyright © 2019 CandyHouse. All rights reserved.
 //
 
-import Foundation
 import AESc
 
 class AES {

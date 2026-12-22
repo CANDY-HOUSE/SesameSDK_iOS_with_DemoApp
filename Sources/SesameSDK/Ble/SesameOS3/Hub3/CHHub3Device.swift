@@ -6,14 +6,11 @@
 //  Copyright © 2023 CandyHouse. All rights reserved.
 //
 
-import Foundation
 import CoreBluetooth
 
 class CHHub3Device: CHSesameOS3, CHHub3, CHDeviceUtil {
     var sesame2Keys: [String : String] = [:]
-    /// 繼電器是否開啟（true=打開，false=關閉）
-    var isRelayOn: Bool = false
-    
+
     var mechSetting: CHWifiModule2MechSettings? = CHWifiModule2MechSettings()
     
     var advertisement: BleAdv? {
@@ -33,33 +30,15 @@ class CHHub3Device: CHSesameOS3, CHHub3, CHDeviceUtil {
 
 }
 
-// register
-extension CHHub3Device {
-    
-    /// 登录
-    /// - Parameter token: 用戶token
-    func login(token: String? = nil) {
-        guard let sesame2KeyData = sesame2KeyData, let sessionToken = mSesameToken else { return }
-        self.deviceStatus = .bleLogining()
-        let sessionAuth: Data = token?.hexStringtoData() ?? CC.CMAC.AESCMAC(sessionToken, key: sesame2KeyData.secretKey.hexStringtoData())
-        self.cipher = SesameOS3BleCipher(name: self.deviceId.uuidString,sessionKey: sessionAuth,sessionToken:("00"+sessionToken.toHexString()).hexStringtoData())
-        self.commandQueue = DispatchQueue(label: deviceId.uuidString, qos: .userInitiated)
-        sendCommand(.init(.login, sessionAuth[0...3]), isCipher: .plaintext) { [weak self] res in
-            guard let self = self else { return }
-            self.deviceStatus = .unlocked()
-        }
-    }
-    
-    public func register(result: @escaping CHResult<CHEmpty>) {
-        registerWithDevicePublicKey(result: result)
-    }
-}
-
 extension CHHub3Device {
     
     func updateFirmware(result: @escaping CHResult<CBPeripheral?>) {
         sendCommand(.init(SesameItemCode.moveTo)) { response in
-            result(.success(.init(input: nil)))
+            if response.cmdResultCode == .success {
+                result(.success(.init(input: nil)))
+            } else {
+                result(.failure(self.errorFromResultCode(response.cmdResultCode)))
+            }
         }
     }
     

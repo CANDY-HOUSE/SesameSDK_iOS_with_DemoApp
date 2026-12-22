@@ -13,8 +13,6 @@ public class L {
     
     private enum LogLevel: String {
         case debug = "🐞DEBUG"
-        case info = "ℹ️INFO"
-        case warning = "⚠️WARN"
         case error = "❌ERROR"
     }
     
@@ -46,12 +44,6 @@ public class L {
     
     public static func d(_ items: Any..., tag: String = "CANDYHOUSE", file: String = #file, function: String = #function, line: Int = #line) {
         log(.debug, items, tag: tag, file: file, function: function, line: line)
-    }
-    public static func i(_ items: Any..., tag: String = "CANDYHOUSE", file: String = #file, function: String = #function, line: Int = #line) {
-        log(.info, items, tag: tag, file: file, function: function, line: line)
-    }
-    public static func w(_ items: Any..., tag: String = "CANDYHOUSE", file: String = #file, function: String = #function, line: Int = #line) {
-        log(.warning, items, tag: tag, file: file, function: function, line: line)
     }
     public static func e(_ items: Any..., tag: String = "CANDYHOUSE", file: String = #file, function: String = #function, line: Int = #line) {
         log(.error, items, tag: tag, file: file, function: function, line: line)

@@ -10,11 +10,9 @@ extension CHSesame2Device {
 
     func readHistoryCommand(_ result: @escaping (CHResult<CHEmpty>))  {
         if !self.isBleAvailable(result) {
-//            L.d("藍芽", "藍芽檢查錯誤")
             return
         }
         guard let fwVersion = fwVersion, fwVersion > 0 else {
-//            L.d("藍芽", "版本==0")
             return
         }
         do {
@@ -23,17 +21,10 @@ extension CHSesame2Device {
             self.sendCommand(.init(.read, .history, deleteHistory.hexStringtoData())) { (result) in
                 if result.cmdResultCode == .success {
                     let histItem = result.data.copyData
-                    (self.delegate as? CHSesame2Delegate)?.onHistoryReceived(device: self, result: .success(CHResultStateBLE(input: histItem)))
                     self.postProcessHistory(histItem)
                     if isInternetReachable == true {
-    //                    L.d("藍芽", "有網路繼續讀歷史")
                         self.readHistoryCommand() { _ in }
                     }
-                } else {
-                    if result.cmdResultCode == .notFound {
-    //                    L.d("藍芽", "RESPONSE", "沒歷史", self.errorFromResultCode(result.cmdResultCode))
-                    }
-                    (self.delegate as? CHSesame2Delegate)?.onHistoryReceived(device: self, result: .failure(self.errorFromResultCode(result.cmdResultCode)))
                 }
             }
         }

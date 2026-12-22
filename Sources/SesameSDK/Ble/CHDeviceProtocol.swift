@@ -173,17 +173,6 @@ enum SesameItemCode: UInt8 {
     case SSM3_ITEM_CODE_BLE_TX_POWER_SETTING = 206
 }
 
-extension SesameItemCode {
-
-    var plainName: String {
-       return String(describing: self)
-    }
-}
-
-enum Hub3ItemCode: UInt8 {
-    case HUB3_ITEM_CODE_LED_DUTY = 92
-}
-
 enum SesameBleSegmentType: UInt8 {
     case plaintext = 1
     case ciphertext = 2
@@ -307,34 +296,21 @@ public enum CHDeviceLoginStatus:String {
 }
 
 public protocol CHSesameProtocolMechStatus {
-    var data: Data { get }
     var position: Int16 { get }
-    var target: Int16 { get }
-    var isClutchFailed: Bool { get }
     var isInLockRange: Bool{ get }
     var isInUnlockRange : Bool { get }
-    var isBatteryCritical: Bool { get }
-    var isStop: Bool?  { get }
-    var isCritical: Bool?  { get }
 }
 
 public extension CHSesameProtocolMechStatus{
-    var isClutchFailed: Bool { return false }
-    var isBatteryCritical: Bool { return false }
     var isInUnlockRange: Bool { return false }
     var isInLockRange: Bool { return false }
-    var isStop: Bool?  { return true }
-    var isCritical: Bool?  { return false }
     var position: Int16 {0}
-    var target: Int16 {0}
-    var data: Data { return Data() }
 }
 
 public enum CHDeviceStatus: Equatable {
     case noBleSignal(loginStatus: CHDeviceLoginStatus = .unlogined, desc: String = "noBleSignal")
     case receivedBle(loginStatus: CHDeviceLoginStatus = .unlogined, desc: String = "receivedBle")
     case bleConnecting(loginStatus: CHDeviceLoginStatus = .unlogined, desc: String = "bleConnecting")
-    case reset(loginStatus: CHDeviceLoginStatus = .unlogined, desc: String = "reset")
     case waitingGatt(loginStatus: CHDeviceLoginStatus = .unlogined, desc: String = "waitingGatt")
     case bleLogining(loginStatus: CHDeviceLoginStatus = .unlogined, desc: String = "bleLogingIn")
     case readyToRegister(loginStatus: CHDeviceLoginStatus = .unlogined, desc: String = "readyToRegister")
@@ -355,8 +331,7 @@ public enum CHDeviceStatus: Equatable {
 
     private var value: (status: CHDeviceLoginStatus, desc: String) {
         switch self {
-        case .reset(let status, let desc),
-             .noBleSignal(let status, let desc),
+        case .noBleSignal(let status, let desc),
              .receivedBle(let status, let desc),
              .bleConnecting(let status, let desc),
              .waitingGatt(let status, let desc),
@@ -390,8 +365,6 @@ public enum CHDeviceStatus: Equatable {
 protocol CHDeviceUtil {
     var advertisement: BleAdv? { get set }
     var sesame2KeyData: CHDeviceKey? { get set }
-    var deviceStatus: CHDeviceStatus { get set }
-//    var lastLiveTime: TimeInterval? { get set }
     var productModel: CHProductModel! { get set }
     func login(token: String?)
 }

@@ -6,7 +6,7 @@
 //  Copyright © 2020 CandyHouse. All rights reserved.
 //
 
-import CoreBluetooth
+import Foundation
 
 extension CHSesameBotDevice {
     func updateSetting(historytag: Data?, setting: CHSesameBotMechSettings, result: @escaping CHResult<CHEmpty>) {

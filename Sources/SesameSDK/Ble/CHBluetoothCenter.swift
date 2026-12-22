@@ -26,7 +26,6 @@ public class CHBluetoothCenter: NSObject {
     private var advertisedAt = SafeDictionary<String, Date>()
 
     private var scanEnabled = false
-    private var discoverUnregisterTimer: Timer?
 
     public private(set) var scanning: CHScanStatus = CHScanStatus.bleClose() {
         didSet {
@@ -36,11 +35,9 @@ public class CHBluetoothCenter: NSObject {
 
     override init() {
         super.init()
-//        centralManager = CBCentralManager(delegate: self, queue: DispatchQueue.global(qos: .background), options: [CBCentralManagerOptionShowPowerAlertKey: false])
-//        centralManager = CBCentralManager(delegate: self, queue: DispatchQueue.global(), options: [CBCentralManagerOptionShowPowerAlertKey: false])
-        centralManager = CBCentralManager(delegate: self, queue: DispatchQueue(label: "CentralManager"), options: [CBCentralManagerOptionShowPowerAlertKey: false])
+        centralManager = CBCentralManager(delegate: self, queue: BleQueue.queue, options: [CBCentralManagerOptionShowPowerAlertKey: false])
 
-        discoverUnregisterTimer = Timer.scheduledTimer(timeInterval: 1, target: self, selector: #selector(runTimedCode), userInfo: nil, repeats: true)
+        Timer.scheduledTimer(timeInterval: 1, target: self, selector: #selector(runTimedCode), userInfo: nil, repeats: true)
     }
 
     public func disableScan(result: @escaping (CHResult<CHEmpty>)) {
@@ -119,18 +116,6 @@ public class CHBluetoothCenter: NSObject {
     public func lastAdvertisedAt(_ deviceId: UUID) -> Date? {
         advertisedAt[deviceId.uuidString]
     }
-
-    // MARK: - disConnectAll
-    public func disConnectAll(result: @escaping (CHResult<CHEmpty>)) {
-        guard centralManager.state == .poweredOn else {
-            result(.success(CHResultStateBLE(input: CHEmpty())))
-            return
-        }
-        for device in deviceMap.values {
-            device.disconnect { _ in }
-        }
-        result(.success(CHResultStateBLE(input: CHEmpty())))
-    }
 }
 
 // MARK: - CBCentralManagerDelegate
@@ -146,11 +131,14 @@ extension CHBluetoothCenter: CBCentralManagerDelegate {
             }
         } else if central.state == .poweredOff {
             scanning = .bleClose()
-            for var device in deviceMap.values.compactMap({ $0 as? CHDeviceUtil }) {
-                device.advertisement = nil
-            }
         } else if central.state == .unauthorized {
             scanning = .disable()
+        }
+        // 系统在关闭、重置或撤销授权时不回调断开，连接一律作废。
+        guard central.state != .poweredOn else { return }
+        BleLink.disconnectAll()
+        for var device in deviceMap.values.compactMap({ $0 as? CHDeviceUtil }) {
+            device.advertisement = nil
         }
     }
 
@@ -175,32 +163,23 @@ extension CHBluetoothCenter: CBPeripheralDelegate {
 
     public func centralManager(_ central: CBCentralManager,
                                didConnect peripheral: CBPeripheral) {
-        var device = deviceMap.values.compactMap({ $0 as? CHDeviceUtil }).filter({ $0.advertisement?.mPeripheral == peripheral }).first
-        device?.deviceStatus = .waitingGatt()
-        device?.advertisement?.mPeripheral.discoverServices(nil)
+        BleLink.connected(peripheral)
     }
 
     public func centralManager(_ central: CBCentralManager,
                                didDisconnectPeripheral peripheral: CBPeripheral,
                                error: Error?) {
-        var device = deviceMap.values.compactMap({ $0 as? CHDeviceUtil }).filter({ $0.advertisement?.mPeripheral == peripheral }).first
-        device?.advertisement = nil
-
+        BleLink.disconnected(peripheral)
     }
 
     public func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
-        var device = deviceMap.values.compactMap({ $0 as? CHDeviceUtil }).filter({ $0.advertisement?.mPeripheral == peripheral }).first
-        device?.deviceStatus = .receivedBle()
-        if error != nil, let chDevice = device as? CHDevice {
-            L.d(chDevice.deviceId.uuidString, "🚢->💣跟\(chDevice.productModel.deviceModel())Connect錯誤!", error as Any, "deviceStatus")
-        }
+        BleLink.disconnected(peripheral)
     }
 }
 
 public enum CHScanStatus: Equatable {
     case enable(bleStatus: CHBleStatus = CHBleStatus.opened)
     case disable(bleStatus: CHBleStatus = CHBleStatus.opened)
-    case error(bleStatus: CHBleStatus = CHBleStatus.opened)
     case bleClose(bleStatus: CHBleStatus = CHBleStatus.closed)
 
     public var bleStatus: CHBleStatus {
@@ -211,21 +190,6 @@ public enum CHScanStatus: Equatable {
             return bleStatus
         case .bleClose(bleStatus: let bleStatus):
             return bleStatus
-        case .error(bleStatus: let bleStatus):
-            return bleStatus
-        }
-    }
-
-    public var plainText: String {
-        switch self {
-        case .enable(bleStatus: let bleStatus):
-            return "enable, \(bleStatus.rawValue)"
-        case .disable(bleStatus: let bleStatus):
-            return "disable, \(bleStatus.rawValue)"
-        case .bleClose(bleStatus: let bleStatus):
-            return "bleClose, \(bleStatus.rawValue)"
-        case .error(bleStatus: let bleStatus):
-            return "error, \(bleStatus.rawValue)"
         }
     }
 }
@@ -241,15 +205,6 @@ public protocol CHBleStatusDelegate: AnyObject {
 
 public protocol CHBleManagerDelegate: AnyObject {
     func didDiscoverUnRegisteredCHDevices(_ devices: [CHDevice])
-}
-public extension CHBleManagerDelegate {
-    func didDiscoverUnRegisteredCHDevices(_ devices: [CHDevice]) {}
-}
-
-public enum MatterProductModel: UInt8 {
-    case doorLock = 0x00
-    case onOffSwitch = 0x01
-    case none = 0xff
 }
 
 public enum CHProductModel: UInt16 ,CaseIterable{
@@ -384,54 +339,32 @@ public enum CHProductModel: UInt16 ,CaseIterable{
                 .sesame5US,.sesame5Pro,.sesame6,.sesame6Pro,
                 .sesame6ProSlidingDoor: return CHSesame5Device()
         case .sesameBot2,.sesameBot3: return CHSesameBot2Device()
-        case .openSensor:
+        case .openSensor,.openSensor2,.remote,.remoteNano:
             return CHSesameBiometricDeviceImpl(
-                deviceType: .openSensor,
-                supportedCapabilities: []
-            )
-        case .openSensor2:
-            return CHSesameBiometricDeviceImpl(
-                deviceType: .openSensor2,
-                supportedCapabilities: []
-            )
-        case .remote:
-            return CHSesameBiometricDeviceImpl(
-                deviceType: .remote,
-                supportedCapabilities: []
-            )
-        case .remoteNano:
-            return CHSesameBiometricDeviceImpl(
-                deviceType: .remoteNano,
                 supportedCapabilities: []
             )
         case .sesameTouch,.sesameTouch2:
             return CHSesameBiometricDeviceImpl(
-                deviceType: .sesameTouch,
                 supportedCapabilities: [.fingerPrint, .card]
             )
         case .sesameTouchPro,.sesameTouch2Pro:
             return CHSesameBiometricDeviceImpl(
-                deviceType: .sesameTouchPro,
                 supportedCapabilities: [.fingerPrint, .card, .passCode]
             )
         case .sesameFace,.sesameFace2,.sesameFace3:
             return CHSesameBiometricDeviceImpl(
-                deviceType: .sesameFace,
                 supportedCapabilities: [.fingerPrint, .card, .palm, .face]
             )
         case .sesameFacePro,.sesameFace2Pro:
             return CHSesameBiometricDeviceImpl(
-                deviceType: .sesameFacePro,
                 supportedCapabilities: [.fingerPrint, .card, .passCode, .palm, .face]
             )
         case .sesameFaceProAI,.sesameFace2ProAI:
             return CHSesameBiometricDeviceImpl(
-                deviceType: .sesameFaceProAI,
                 supportedCapabilities: [.passCode, .palm, .face]
             )
         case .sesameFaceAI,.sesameFace2AI:
             return CHSesameBiometricDeviceImpl(
-                deviceType: .sesameFaceAI,
                 supportedCapabilities: [.palm, .face]
             )
         }
@@ -449,30 +382,23 @@ public enum CHProductModel: UInt16 ,CaseIterable{
 
 internal class BleAdv {
     var deviceID: UUID?
-    var connectCount: UInt8? = 0
 
-    var manufacturerData: Data  = Data()
     var rssi: NSNumber = 0
-    var txPowerLevel = 0
 
     var isRegistered: Bool = false
     var adv_tag_b1: Bool = false
     var productType: CHProductModel?
     var mPeripheral:CBPeripheral
-    var mAdvertisementData:[String: Any]
-    var timestamp: Double?
     var isConnectable: Bool?
 
     init(advertisementData: [String: Any], rssi: NSNumber,peripheral:CBPeripheral)  {
         mPeripheral = peripheral
-        mAdvertisementData = advertisementData
         self.rssi = rssi
         if let connectable = advertisementData[CBAdvertisementDataIsConnectable] as? Int {
             self.isConnectable = (connectable == 0) ? false : true
         }
         if let advertised = advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data, advertised.count >= 5 {
             let manufacturerData = Data(advertised)
-            self.manufacturerData = manufacturerData
 
             isRegistered = manufacturerData[4] & 1 > 0
             adv_tag_b1 = manufacturerData[4] & 2 > 0
@@ -493,9 +419,6 @@ internal class BleAdv {
                         let advData = manufacturerData
                         let macAddress = advData[5...10].toHexString()
                         deviceID = ("00000000055afd810001" + macAddress).noDashtoUUID()
-                        if advData.count == 12 {
-                            connectCount = advData.last
-                        }
                     } else {
                         deviceID = "00000000055afd810001000000000000".noDashtoUUID()
                     }
@@ -508,9 +431,6 @@ internal class BleAdv {
                     guard manufacturerData.count >= 21 else { break }
                     deviceID = manufacturerData[5...20].toHexString().noDashtoUUID()
                 }
-            }
-            if let txPowerLevel = advertisementData[CBAdvertisementDataTxPowerLevelKey] as? Int {
-                self.txPowerLevel = txPowerLevel
             }
         }
     }

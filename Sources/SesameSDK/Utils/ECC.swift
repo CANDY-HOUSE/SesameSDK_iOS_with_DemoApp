@@ -23,22 +23,16 @@ class ECC {
         }
     }
 
-    internal var privateKey: [UInt8]
     internal var publicKey: [UInt8]
     internal var ecckeydata :Data
     init(ecckeydata: Data) {
 
         self.ecckeydata = ecckeydata
         var privateKeyBytes = ecckeydata.bytes
-        //        L.d("privateKeyBytes!!",privateKeyBytes)
         privateKeyBytes.removeFirst()
         let pointSize = privateKeyBytes.count / 3
         let xBytes = privateKeyBytes[0..<pointSize]
         let yBytes = privateKeyBytes[pointSize..<pointSize*2]
-        let dBytes = privateKeyBytes[pointSize*2..<pointSize*3]
-        //        L.d("pub",Data(xBytes+yBytes),xBytes+yBytes)
-        //        L.d("pri",Data(dBytes),dBytes)
-        self.privateKey  = Array(dBytes)
         self.publicKey = Array(xBytes+yBytes)
 
     }
@@ -65,14 +59,6 @@ class ECC {
             throw ECDHError.exchangeFailed
         }
         return [UInt8](shared)
-    }
-
-    public func havePubKey(remotePublicKey: [UInt8]) -> Bool {
-        return SecKeyCreateWithData(Data(hex: "04") + Data(remotePublicKey) as CFData, [
-                kSecAttrKeyType as String: kSecAttrKeyTypeEC,
-                kSecAttrKeyClass as String: kSecAttrKeyClassPublic,
-                SecKeyKeyExchangeParameter.requestedSize.rawValue as String: 32
-            ] as CFDictionary, nil) != nil
     }
 }
 

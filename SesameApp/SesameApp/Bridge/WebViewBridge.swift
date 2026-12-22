@@ -62,7 +62,7 @@ final class WebViewBridge: NSObject {
     }
 
     func isTrusted(_ url: URL?) -> Bool {
-        guard let url else { return false }
+        guard let url, !AppNavigation.isAuthCallback(url) else { return false }
         return isTrusted(scheme: url.scheme, host: url.host, port: url.port)
     }
 

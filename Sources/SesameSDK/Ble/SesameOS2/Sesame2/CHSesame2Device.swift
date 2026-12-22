@@ -6,43 +6,9 @@
 //  Copyright © 2019 CandyHouse. All rights reserved.
 //
 
-import CoreBluetooth
+import Foundation
 
-class CHSesame2Device: CHBaseDevice, CHSesame2, CHDeviceUtil {
-
-    var isConnectedByWM2 = false
-
-    func getToken() -> String? {
-        guard let keyIndex = sesame2KeyData?.keyIndex.hexStringtoData(),
-              let sesame2SessionToken = sesame2SessionToken else {
-            return nil
-        }
-
-        let sessionToken = appRandomToken + sesame2SessionToken
-        let appPublicKey = appKeyPair.publicKey
-//        L.d("appPublicKey",appKeyPair.publicKey.toHexString())
-        let signPayload = keyIndex + appPublicKey + sessionToken
-        return signPayload.toHexString()
-    }
-    var sesame2SessionToken: Data? {
-        didSet {
-            if self.isRegistered {
-                if isGuestKey {
-                    guard let token = getToken() else { return }
-                    sign(token: token) { signResult in
-                        if case let .success(signedToken) = signResult {
-                            self.login(token: signedToken.data)
-                        }
-                    }
-                } else if deviceStatus == .waitingGatt() {
-                    login()
-                }
-            } else {
-                deviceStatus = .readyToRegister()
-                sesame2KeyData = nil
-            }
-        }
-    }
+class CHSesame2Device: CHSesameOS2, CHSesame2, CHDeviceUtil {
 
     var advertisement: BleAdv? {
         didSet{
@@ -54,11 +20,15 @@ class CHSesame2Device: CHBaseDevice, CHSesame2, CHDeviceUtil {
         }
     }
     
-    var cipher: Sesame2BleCipher?
-
     var mechSetting: CHSesame2MechSettings?
 
 
-    var appRandomToken = Data.generateRandomData(count: 4)
     var fwVersion: UInt8?
+
+    override var registeredStatus: CHDeviceStatus { .noSettings() }
+
+    override func onGattSesamePublish(itemCode: SesameItemCode, data: Data) {
+        super.onGattSesamePublish(itemCode: itemCode, data: data)
+        onGattSesame2Publish(itemCode: itemCode, data: data)
+    }
 }

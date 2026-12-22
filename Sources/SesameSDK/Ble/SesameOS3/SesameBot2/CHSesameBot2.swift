@@ -7,7 +7,6 @@
 //
 
 import Foundation
-import CoreBluetooth
 
 /// 動作類型，正傳、反轉、停止（無慣性）、睡眠（有慣性）
 public enum BotActionType: UInt8 {
@@ -24,13 +23,6 @@ public struct Bot2Action {
     public init(action: BotActionType, time: UInt8) {
         self.action = action
         self.time = time
-    }
-}
-
-// 結構體轉 data
-extension Bot2Action {
-    mutating func todata() -> Data {
-        return Data(bytes: &self, count: MemoryLayout<Bot2Action>.size)
     }
 }
 
@@ -67,20 +59,6 @@ public extension CHSesamebot2Event {
         return event
     }
     
-    mutating func toData() -> Data {
-        var cursor: Data = Data()
-        cursor += nameLength.data
-        let nameData = Data(name) + Data(repeating: 0, count: 20 - Int(nameLength))
-        cursor += nameData
-        cursor += actionLength!.data
-        var idx = 0
-        while idx < Int(actionLength!) {
-            var action = actions![idx]
-            cursor += Data(bytes: &action, count: MemoryLayout<Bot2Action>.size)
-            idx += 1
-        }
-        return cursor
-    }
 }
 
 /// 腳本列表結構（action 只包含 name、nameLength）
@@ -142,11 +120,4 @@ public protocol CHSesameBot2: CHSesameLock {
     /// 獲取所有腳本
     /// - Parameter result: 返回 CHSesamebot2Status data
     func getScriptNameList(result: @escaping (CHResult<CHSesamebot2Status>))
-}
-
-public protocol CHSesameBot2Delegate: CHDeviceStatusDelegate {
-    func onHistoryReceived(device: CHSesameBot2, result: Result<CHResultState<Data>, Error>)
-}
-public extension CHSesameBot2Delegate {
-    func onHistoryReceived(device: CHSesameBot2, result: Result<CHResultState<Data>, Error>) {}
 }

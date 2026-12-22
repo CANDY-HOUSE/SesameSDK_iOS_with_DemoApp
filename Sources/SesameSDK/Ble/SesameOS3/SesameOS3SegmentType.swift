@@ -15,12 +15,6 @@ struct SesameOS3Payload {
         self.data = data ?? Data()
     }
 
-    init(_ payload: Data) {
-        let content = payload.copyData
-        itemCode = content.first.flatMap { SesameItemCode(rawValue: $0) } ?? SesameItemCode.none
-        data = content.count > 1 ? content[1...].copyData : Data()
-    }
-
     func toDataWithHeader() -> Data {
         return  itemCode.rawValue.data + data
     }
@@ -35,7 +29,6 @@ struct SesameOS3PublishPayload {
         var content = data.copyData
         self.itemCode = SesameItemCode(rawValue: content[0...0].toUInt8()) ?? SesameItemCode.none
         self.payload = content[1...].copyData
-//        L.d("[ss5][pub]itemCode(4 bytes亂數為編號14)=>",itemCode.rawValue)
     }
 }
 

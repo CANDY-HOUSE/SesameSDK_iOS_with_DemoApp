@@ -10,38 +10,9 @@ import Foundation
 
 extension CHSesameBotDevice {
     
-    public func lock(historytag: Data? ,result: @escaping (CHResult<CHEmpty>))  {
-        
-        if (!self.isBleAvailable(result)) { return }
-//        L.d("📡 unlock by ble")
-        let tag = Data.createHistag(historytag ?? self.sesame2KeyData?.historyTag)
-        sendCommand(.init(.async, .lock, tag)) { responsePayload in
-            if responsePayload.cmdResultCode == .success {
-                result(.success(CHResultStateBLE(input: CHEmpty())))
-            } else {
-                result(.failure(self.errorFromResultCode(responsePayload.cmdResultCode)))
-            }
-        }
-    }
-    
-    public func unlock(historytag: Data?,result: @escaping (CHResult<CHEmpty>))  {
-        
-        if (!self.isBleAvailable(result)) { return }
-//        L.d("📡 unlock by ble")
-        let tag = Data.createHistag(historytag ?? self.sesame2KeyData?.historyTag)
-        sendCommand(.init(.async, .unlock, tag)) { responsePayload in
-            if responsePayload.cmdResultCode == .success {
-                result(.success(CHResultStateBLE(input: CHEmpty())))
-            } else {
-                result(.failure(self.errorFromResultCode(responsePayload.cmdResultCode)))
-            }
-        }
-    }
-    
     public func click(historytag: Data?,result: @escaping (CHResult<CHEmpty>))  {
         
         if (!self.isBleAvailable(result)) { return }
-//        L.d("📡 unlock by ble")
         let tag = Data.createHistag(historytag ?? self.sesame2KeyData?.historyTag)
         sendCommand(.init(.async, .click, tag)) { responsePayload in
             if responsePayload.cmdResultCode == .success {
@@ -49,21 +20,6 @@ extension CHSesameBotDevice {
             } else {
                 result(.failure(self.errorFromResultCode(responsePayload.cmdResultCode)))
             }
-        }
-    }
-    
-    public func toggle(historytag: Data?, result: @escaping (CHResult<CHEmpty>))  {
-        let tag = Data.createHistag(historytag ?? self.sesame2KeyData?.historyTag)
-        #if os(iOS)
-        #endif
-        
-        if (!self.isBleAvailable(result)) { return }
-        L.d("📡 toggle by ble")
-
-        if mechStatus?.isInLockRange == true {
-            unlock(historytag: tag, result: result)
-        } else if mechStatus?.isInUnlockRange == true {
-            lock(historytag: tag, result: result)
         }
     }
 }

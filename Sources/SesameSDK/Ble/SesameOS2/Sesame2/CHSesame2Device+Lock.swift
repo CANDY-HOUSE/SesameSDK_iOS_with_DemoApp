@@ -23,11 +23,8 @@ extension CHSesame2Device {
         
         
         if (!self.isBleAvailable(result)) { return }
-//        L.d("📡 lock by ble")
-//        L.d("藍芽", "REQUEST", "下開鎖指令")
         sendCommand(.init(.async, .lock,tagCount_hisTag)) { responsePayload in
             if responsePayload.cmdResultCode == .success {
-//                L.d("藍芽", "RESPONSE", "下開鎖指令", "成功")
                 result(.success(CHResultStateBLE(input: CHEmpty())))
             } else {
                 L.d("藍芽", "RESPONSE", "下開鎖指令", "失敗")
@@ -40,15 +37,11 @@ extension CHSesame2Device {
         let tagCount_hisTag = Data.createHistag(historytag ?? self.sesame2KeyData?.historyTag)
         
         if (!self.isBleAvailable(result)) { return }
-//        L.d("📡 unlock by ble")
-//        L.d("藍芽", "REQUEST", "下解鎖指令")
         
         sendCommand(.init(.async, .unlock,tagCount_hisTag)) { responsePayload in
             if responsePayload.cmdResultCode == .success {
-//                L.d("藍芽", "REQUEST", "下解鎖指令", "成功")
                 result(.success(CHResultStateBLE(input: CHEmpty())))
             } else {
-//                L.d("藍芽", "REQUEST", "下解鎖指令", "失敗")
                 result(.failure(self.errorFromResultCode(responsePayload.cmdResultCode)))
             }
         }
@@ -63,6 +56,8 @@ extension CHSesame2Device {
         return sendCommand(.init(.update, .autolock, payload)) { (payload) in
             if payload.cmdResultCode == .success {
                 result(.success(CHResultStateBLE(input: delay)))
+            } else {
+                result(.failure(self.errorFromResultCode(payload.cmdResultCode)))
             }
         }
     }
@@ -71,10 +66,15 @@ extension CHSesame2Device {
         if(!isBleAvailable(result)){return}
 
         sendCommand(.init(.read, .autolock)) { (payload) in
-            if let autolockSetting = Sesame2Autolock.fromData(payload.data) {
-//                self.autolockSetting = autolockSetting
-                result(.success(CHResultStateBLE(input: Int(autolockSetting.seconds))))
+            guard payload.cmdResultCode == .success else {
+                result(.failure(self.errorFromResultCode(payload.cmdResultCode)))
+                return
             }
+            guard let autolockSetting = Sesame2Autolock.fromData(payload.data) else {
+                result(.failure(NSError.parseError))
+                return
+            }
+            result(.success(CHResultStateBLE(input: Int(autolockSetting.seconds))))
         }
     }
 

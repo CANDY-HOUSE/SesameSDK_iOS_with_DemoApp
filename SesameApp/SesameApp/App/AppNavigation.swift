@@ -6,10 +6,24 @@ enum AppNavigation {
     case route(String)
     case webPage(URL)
 
+    static let callbackHost = "biz.candyhouse.co"
+    static let callbackPath = "/auth/app/callback"
     static var present: ((AppNavigation) -> Bool)?
     private static var pending: AppNavigation?
 
+    static func isAuthCallback(_ url: URL) -> Bool {
+        let path = url.standardized.path(percentEncoded: false)
+        return path == callbackPath || url.host?.lowercased() == "auth.candyhouse.co" &&
+            ["/shop/start", "/shop/ready", "/shop/exchange"].contains(path)
+    }
+
     func open() {
+        switch self {
+        case .route(let route):
+            if let url = URL(string: route), Self.isAuthCallback(url) { return }
+        case .webPage(let url):
+            if Self.isAuthCallback(url) { return }
+        }
         Self.pending = self
         Self.deliverPending()
     }

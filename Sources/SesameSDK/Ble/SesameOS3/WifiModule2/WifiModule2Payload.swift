@@ -18,12 +18,6 @@ struct WifiModule2Payload {
         self.data = data
     }
 
-    init(_ payload: Data) {
-        var content = payload.copyData
-        actionCode = WifiModule2ActionCode(rawValue: content[0...0].toUInt8())!
-        data = content[1...].copyData
-    }
-
     func toDataWithHeader() -> Data {
 
         let header = actionCode.rawValue.data

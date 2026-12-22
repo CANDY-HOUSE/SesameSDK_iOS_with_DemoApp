@@ -6,6 +6,7 @@ import UIKit
 enum LegacyMigration {
     private static let appGroup = "group.candyhouse.widget"
     private static let namesMigratedKey = "legacyNamesMigrated"
+    private static let removedKey = "legacyRemovedDevices"
     /// Same flag the previous native app wrote, so an upgrade does not look like a fresh install.
     private static let installedKey = "HasInstalled"
 
@@ -15,6 +16,22 @@ enum LegacyMigration {
         guard !UserDefaults.standard.bool(forKey: installedKey), UIApplication.shared.isProtectedDataAvailable else { return }
         KeyStore.shared.removeAll()
         UserDefaults.standard.set(true, forKey: installedKey)
+    }
+
+    @MainActor
+    static func restore() {
+        guard UIApplication.shared.isProtectedDataAvailable else { return }
+        prepareInstall()
+        run()
+        KeyHandoff.initialize()
+    }
+
+    static func forget(_ id: String) {
+        guard let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup),
+              FileManager.default.fileExists(atPath: container.appendingPathComponent("CHDeviceModel.sqlite").path) else { return }
+        var removed = Set(UserDefaults.standard.stringArray(forKey: removedKey) ?? [])
+        removed.insert(id)
+        UserDefaults.standard.set(Array(removed), forKey: removedKey)
     }
 
     static func run() {
@@ -32,16 +49,28 @@ enum LegacyMigration {
         guard FileManager.default.fileExists(atPath: store.path) else { return }
         protect(store)
         guard let rows = query(store, "SELECT ZDEVICEUUID, ZDEVICEMODEL, ZHISTORYTAG, ZKEYINDEX, ZSECRETKEY, ZSESAME2PUBLICKEY FROM ZCHDEVICE") else { return }
+        let removed = Set(UserDefaults.standard.stringArray(forKey: removedKey) ?? [])
+        var complete = true
         for row in rows {
             guard let id = (row[0] as? String).flatMap(UUID.init(uuidString:)), let model = row[1] as? String,
-                  let keyIndex = row[3] as? String, let secretKey = row[4] as? String, let publicKey = row[5] as? String else { continue }
+                  let keyIndex = row[3] as? String, let secretKey = row[4] as? String, let publicKey = row[5] as? String else {
+                complete = false
+                continue
+            }
+            if removed.contains(id.uuidString.lowercased()) || KeyStore.shared.key(id.uuidString) != nil { continue }
             let key = CHDeviceKey(deviceUUID: id, deviceModel: model, historyTag: row[2] as? Data,
                                   keyIndex: keyIndex, secretKey: secretKey, sesame2PublicKey: publicKey)
-            if KeyStore.shared.key(id.uuidString) == nil, !KeyStore.shared.write(key) { return }
+            if KeyStore.shared.write(key) {
+                KeyHandoff.add(key)
+            } else {
+                complete = false
+            }
         }
+        guard complete else { return }
         for suffix in ["", "-wal", "-shm"] {
             try? FileManager.default.removeItem(at: URL(fileURLWithPath: store.path + suffix))
         }
+        if !FileManager.default.fileExists(atPath: store.path) { UserDefaults.standard.removeObject(forKey: removedKey) }
     }
 
     private static func migrateNames(_ store: URL) -> Bool {

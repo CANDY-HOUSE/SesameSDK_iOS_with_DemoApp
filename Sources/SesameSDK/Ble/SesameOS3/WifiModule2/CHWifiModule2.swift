@@ -6,8 +6,6 @@
 //  Copyright © 2020 CandyHouse. All rights reserved.
 //
 
-import Foundation
-import CoreBluetooth
 
 public protocol CHWifiModule2Delegate: CHDeviceStatusDelegate,CHSesameConnectorDelegate {
     func onAPSettingChanged(device: CHWifiModule2, settings: CHWifiModule2MechSettings)

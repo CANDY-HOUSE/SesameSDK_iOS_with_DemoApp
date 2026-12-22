@@ -7,15 +7,10 @@
 //
 
 import Foundation
-import CoreBluetooth
 
-final class CHSesameBotDevice: CHBaseDevice, CHSesameBot, CHDeviceUtil {
+final class CHSesameBotDevice: CHSesameOS2, CHSesameBot, CHDeviceUtil {
 
-    var isConnectedByWM2 = false
-
-    var fwVersion: UInt8?
     var mechSetting: CHSesameBotMechSettings?
-    var cipher: Sesame2BleCipher?
     
     var advertisement: BleAdv? {
         didSet {
@@ -27,37 +22,8 @@ final class CHSesameBotDevice: CHBaseDevice, CHSesameBot, CHDeviceUtil {
         }
     }
 
-    var appRandomToken = Data.generateRandomData(count: 4)
-    func getToken() -> String? {
-        guard let keyIndex = sesame2KeyData?.keyIndex.hexStringtoData(),
-              let sesameBotSessionToken = sesameBotSessionToken else {
-            return ""
-        }
-
-        let sessionToken = appRandomToken + sesameBotSessionToken
-        let appPublicKey = appKeyPair.publicKey
-        let signPayload = keyIndex + appPublicKey + sessionToken
-        return signPayload.toHexString()
+    override func onGattSesamePublish(itemCode: SesameItemCode, data: Data) {
+        super.onGattSesamePublish(itemCode: itemCode, data: data)
+        onGattSesameBotPublish(itemCode: itemCode, data: data)
     }
-    var sesameBotSessionToken: Data? {
-        didSet{
-            if self.isRegistered {
-                if isGuestKey {
-                    guard let token = getToken() else { return }
-                    sign(token: token) { signResult in
-                        if case let .success(signedToken) = signResult {
-                            self.login(token: signedToken.data)
-                        }
-                    }
-                } else if deviceStatus == .waitingGatt() {
-                    login()
-                }
-            } else {
-                self.deviceStatus = .readyToRegister()
-                self.sesame2KeyData = nil
-            }
-        }
-    }
-
-
 }

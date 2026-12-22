@@ -7,7 +7,7 @@ final class BleController: NSObject {
     var publish: (([[String: Any]]) -> Void)?
     private(set) var foreground = false
     private(set) var background = false
-    private var intentRuns = 0
+    private var intentTargets: [String: Int] = [:]
     private(set) lazy var peripheralSettings = PeripheralSettings(ble: self)
     private(set) lazy var hubSettings = HubSettings(ble: self)
     private var snapshotScheduled = false
@@ -122,7 +122,7 @@ final class BleController: NSObject {
     }
 
     func connect(_ device: CHDevice) {
-        guard foreground || background || intentRuns > 0, !BleFirmwareUpdate.shared.active(device.uuid), device.deviceStatus == .receivedBle() else { return }
+        guard foreground || background || intentTargets[device.uuid] != nil, !BleFirmwareUpdate.shared.active(device.uuid), device.deviceStatus == .receivedBle() else { return }
         let wanted = device is CHSesameLock ||
             (foreground && peripheralSettings.shouldConnect(device)) ||
             (foreground && device is CHWifiModule2 && hubSettings.watching(device.uuid))
@@ -140,21 +140,23 @@ final class BleController: NSObject {
 
     func stopBackground() {
         background = false
-        if !foreground && intentRuns == 0 { CHBluetoothCenter.shared.disableScan { _ in } }
+        if !foreground && intentTargets.isEmpty { CHBluetoothCenter.shared.disableScan { _ in } }
     }
 
-    /// Siri may run while the app is in the background: scan and log in until the command is done.
-    func startIntent() {
-        intentRuns += 1
+    /// Siri may run while the app is in the background: scan and log in to the target until the command is done.
+    func startIntent(_ id: String) {
+        let id = id.uppercased()
+        intentTargets[id, default: 0] += 1
         CHBluetoothCenter.shared.statusDelegate = self
         CHBluetoothCenter.shared.enableScan { _ in }
-        reconnect()
+        if let device = devices[id] { connect(device) }
     }
 
     /// Like the native Siri extension, a background run releases the locks so other phones can connect.
-    func stopIntent() {
-        intentRuns -= 1
-        guard intentRuns == 0, !foreground, !background else { return }
+    func stopIntent(_ id: String) {
+        let id = id.uppercased()
+        intentTargets[id] = (intentTargets[id] ?? 1) > 1 ? intentTargets[id]! - 1 : nil
+        guard intentTargets.isEmpty, !foreground, !background else { return }
         CHBluetoothCenter.shared.disableScan { _ in }
         devices.values.forEach { $0.disconnect { _ in } }
     }
@@ -177,29 +179,12 @@ final class BleController: NSObject {
 
     func pause() {
         foreground = false
-        if !background && intentRuns == 0 { CHBluetoothCenter.shared.disableScan { _ in } }
+        if !background && intentTargets.isEmpty { CHBluetoothCenter.shared.disableScan { _ in } }
         hubSettings.endGrace()
     }
 
     func reconnect() {
         devices.values.forEach(connect)
-    }
-
-    func close() {
-        peripheralSettings.close()
-        hubSettings.close()
-        pause()
-        for device in devices.values {
-            detach(device)
-            device.disconnect { _ in }
-        }
-        devices.removeAll()
-        order.removeAll()
-        appliedKeys.removeAll()
-        receivedCloudList = false
-        cloudRows = []
-        BleBackend.shared.gatewayDevices = []
-        snapshot()
     }
 
     func historyTag() -> Data { history }
@@ -325,7 +310,7 @@ final class BleController: NSObject {
 }
 
 extension BleController: CHDeviceStatusAndKeysDelegate, CHBleStatusDelegate, CHRemoteNanoDelegate, CHSesame5Delegate {
-    func onBleDeviceStatusChanged(device: CHDevice, status: CHDeviceStatus, shadowStatus: CHDeviceStatus?) {
+    func onBleDeviceStatusChanged(device: CHDevice, status: CHDeviceStatus) {
         DispatchQueue.main.async {
             guard self.devices[device.uuid] === device else { return }
             self.hubSettings.statusChanged(device)

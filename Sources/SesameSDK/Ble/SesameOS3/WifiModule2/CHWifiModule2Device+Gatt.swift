@@ -20,10 +20,7 @@ extension CHWifiModule2Device {
         }
     }
     private func onGattSesame2Response(_ payload: WifiModule2CmdResponsePayload) {
-//        L.d("🀄","Res <==", payload.actionCode.plainName, payload.cmdResultCode.plainName)
-        onResponseWm2?(payload)
-        onResponseWm2 = nil
-        semaphoreSesame?.signal()
+        commands.resolve(payload.actionCode.rawValue, payload)
     }
     
     private func onGattWifiModule2Publish(action: UInt8, data: Data) {
@@ -36,7 +33,6 @@ extension CHWifiModule2Device {
             let keyDatas = stride(from: 0, to: byteArray.count, by: 23).map {
                 Array(byteArray[$0 ..< Swift.min($0 + 23, byteArray.count)])
             }
-//            L.d("data:" + data.toHexString())
             for keyData in keyDatas where keyData.count >= 23 {
                 let content = Data(bytes: keyData, count: keyData.count)
                 let sesame2IR = content[0...21]
@@ -49,7 +45,6 @@ extension CHWifiModule2Device {
                 }
             }
             self.sesame2Keys = sesame2Keys
-//            L.d("wm2", "ble", "sesame2Keys", self.sesame2Keys)
         case .updateWifiSSID:
             let ssid = String(data: data, encoding: .utf8)
             mechSetting!.wifiSSID = ssid
@@ -69,7 +64,6 @@ extension CHWifiModule2Device {
             let isNETConnecting: Bool = (content[0...0].toInt8() & 64) > 0
             let isIOTConnecting: Bool = content[0...0].toInt8() < 0
             
-//            L.d("🎾 isAp: \(isAp), isNet: \(isNet), isIoT: \(isIoT), isAPCheck: \(isAPCheck), isAPConnecting: \(isAPConnecting), isNETConnecting: \(isNETConnecting), isIOTConnecting: \(isIOTConnecting)")
             
             mechStatus = CHWifiModule2NetworkStatus(isAPWork: isAp, isNetwork: isNet, isIoTWork: isIoT, isBindingAPWork: isAPConnecting, isConnectingNetwork: isNETConnecting, isConnectingIoT: isIOTConnecting)
             
@@ -85,7 +79,6 @@ extension CHWifiModule2Device {
                 }
             }
         case .initial:
-//            sesame2Keys.removeAll()
             wifiModule2Token = data.copyData
             if isRegistered {
                 login()
@@ -120,40 +113,6 @@ extension CHWifiModule2Device {
             guard content.count >= 2, let ssid = String(data: content[2...].copyData, encoding: .utf8) else { break }
             var rssiData = content[0...1].copyData
             (delegate as? CHWifiModule2Delegate)?.onScanWifiSID(device: self, ssid: CHSSID(name: ssid, rssi: rssiData.toInt16()))
-        }
-    }
-}
-
-extension CHWifiModule2Device {
-    func sendCommand(_ payload:WifiModule2Payload,
-                     isCipher: SesameBleSegmentType = .ciphertext,
-                     onResponse: WifiModule2ResponseCallback? = nil) {
-        commandQueue.async() {
-//            L.d("🀄", "藍芽", payload.itemCode.plainName, "semaphore 排隊")
-            self.semaphoreSesame?.wait()
-            self.onResponseWm2 = onResponse
-            if isCipher == .ciphertext {
-                self.gattTxBuffer =  SesameBleTransmiter(.ciphertext, try! payload.toDataWithHeader(withCipher: self.cipher!))
-            } else {
-                self.gattTxBuffer = SesameBleTransmiter(.plaintext, payload.toDataWithHeader())
-            }
-            self.transmit()
-        }
-    }
-
-    /// Write value to peripheral.
-    func transmit() {
-        if self.peripheral == nil {
-            return
-        }
-        if self.characteristic == nil {
-            return
-        }
-
-        if let data = gattTxBuffer?.getChunk() {
-            //data[0] > 0x01 Android那边实际测试情况可能会出现is true。两端一致，因此要屏蔽以下判断代码，只保留withoutResponse.
-            self.peripheral!.writeValue(data, for: self.characteristic!, type: .withoutResponse)
-            transmit()
         }
     }
 }

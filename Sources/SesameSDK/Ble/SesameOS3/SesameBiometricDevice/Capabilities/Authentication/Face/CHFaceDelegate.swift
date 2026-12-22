@@ -17,15 +17,3 @@ public protocol CHFaceDelegate: AnyObject {
     func onFaceModeChanged(mode: UInt8)
     func onFaceDeleted(faceId: UInt8,isSuccess:Bool)
 }
-
-
-public extension CHFaceDelegate {
-    
-    func onFaceReceiveStart(device: CHSesameConnector){}
-    func onFaceReceiveEnd(device: CHSesameConnector){}
-    func onFaceReceive(device: CHSesameConnector, id: String, name: String, type: UInt8){}
-    func onFaceChanged(device: CHSesameConnector, id: String, name: String, type: UInt8){}
-    func onFaceModeChanged(mode: UInt8){}
-    func onFaceDeleted(faceId: UInt8,isSuccess:Bool){}
-}
-

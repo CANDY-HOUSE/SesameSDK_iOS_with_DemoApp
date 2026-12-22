@@ -6,7 +6,6 @@
 //  Copyright © 2020 CandyHouse. All rights reserved.
 //
 
-//import Foundation
 public typealias CHResult<T> = (Result<CHResultState<T>, Error>) ->  ()
 public class CHResultState<T> {
     public var data: T

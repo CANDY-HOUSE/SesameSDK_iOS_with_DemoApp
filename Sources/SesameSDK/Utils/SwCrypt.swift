@@ -95,17 +95,6 @@ class CC {
     fileprivate static let dl = dlopen("/usr/lib/system/libcommonCrypto.dylib", RTLD_NOW)
 
     class CMAC {
-        static func AESCMACWithTime(_ key: Data) -> Data {
-            var timestamp: UInt32 = UInt32(Date().timeIntervalSince1970)
-            let timestampData = Data(bytes: &timestamp,
-                                     count: MemoryLayout.size(ofValue: timestamp))
-            
-            let randomTag = Data(timestampData.arrayOfBytes()[1...3])
-            let keyCheck = CC.CMAC.AESCMAC(randomTag,
-                                           key: key)
-            return keyCheck
-        }
-        
         static func AESCMAC(_ data: Data, key: Data) -> Data {
             var result = Data(count: 16)
             withUnsafePointers(key, data, &result, { keyBytes, dataBytes, resultBytes in
@@ -114,10 +103,6 @@ class CC {
                            resultBytes)
             })
             return result
-        }
-        
-        static func available() -> Bool {
-            return CCAESCmac != nil
         }
         
         fileprivate typealias CCAESCmacT = @convention(c) (
@@ -134,15 +119,6 @@ private func getFunc<T>(_ from: UnsafeMutableRawPointer, f: String) -> T? {
         return nil
     }
     return unsafeBitCast(sym, to: T.self)
-}
-
-extension Data {
-    func arrayOfBytes() -> [UInt8] {
-        let count = self.count / MemoryLayout<UInt8>.size
-        var bytesArray = [UInt8](repeating: 0, count: count)
-        self.copyBytes(to: &bytesArray, count: count * MemoryLayout<UInt8>.size)
-        return bytesArray
-    }
 }
 
 fileprivate func withUnsafePointers<A0, A1, A2, Result>(

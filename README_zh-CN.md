@@ -141,8 +141,7 @@ final class DeviceScanner: CHBleManagerDelegate, CHDeviceStatusDelegate {
 
     func onBleDeviceStatusChanged(
         device: CHDevice,
-        status: CHDeviceStatus,
-        shadowStatus: CHDeviceStatus?
+        status: CHDeviceStatus
     ) {
         guard status == .readyToRegister(), device.deviceId == target?.deviceId else { return }
         device.register { result in
@@ -283,6 +282,6 @@ flowchart TB
 - Universal Links 和应用内浏览器共用 `https://biz.candyhouse.co/assistant#<交接码>`。iOS 只接受 64 位小写十六进制交接码，等 Biz 就绪后通过与推送共用的 `navigate` 事件传递路径。Biz 负责验证账号和恢复对话。Universal Links 需要在 Biz 的 `apple-app-site-association` 文件中登记应用 ID 和 `/assistant` 路径。
 - iOS 没有返回键：从左边缘滑动时向 Biz 发送 `back`（根 Tab 页不处理）。
 
-钥匙保存在 Keychain（`AfterFirstUnlockThisDeviceOnly`，共享组），不放在 WebView 存储中。旧原生版 `CHDeviceModel.sqlite` 中的钥匙首次启动时迁入 Keychain，逐条读回确认后才删除旧文件。`home.deviceKey` 只返回当前可见或待上传的钥匙。
+钥匙保存在 Keychain（`AfterFirstUnlockThisDeviceOnly`，共享组），不放在 WebView 存储中。旧原生版 `CHDeviceModel.sqlite` 中的钥匙首次启动时迁入 Keychain，逐条读回确认后才删除旧文件。`home.deviceKey` 按设备 UUID 返回本机保存的钥匙。
 
 旧原生版的登录不衔接，需重新登录，本机钥匙由 KeyHandoff 同步。

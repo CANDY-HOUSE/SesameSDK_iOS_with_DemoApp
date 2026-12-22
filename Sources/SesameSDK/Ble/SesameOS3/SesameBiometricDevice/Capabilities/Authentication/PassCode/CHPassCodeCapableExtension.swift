@@ -11,17 +11,25 @@ extension CHPassCodeCapable where Self: CHSesameBiometricDeviceImpl {
     func passCodes(result: @escaping (CHResult<CHEmpty>)) {
         if (!self.isBleAvailable(result)) { return }
 
-        sendCommand(.init(.SSM_OS3_PASSCODE_GET)) { _ in
-            L.d("SSM_OS3_PASSCODE_GET ok")
-            result(.success(CHResultStateNetworks(input: CHEmpty())))
+        sendCommand(.init(.SSM_OS3_PASSCODE_GET)) { response in
+            if response.cmdResultCode == .success {
+                L.d("SSM_OS3_PASSCODE_GET ok")
+                result(.success(CHResultStateNetworks(input: CHEmpty())))
+            } else {
+                result(.failure(self.errorFromResultCode(response.cmdResultCode)))
+            }
         }
     }
 
     func passCodeDelete(ID: String, result: @escaping (CHResult<CHEmpty>)) {
         if (!self.isBleAvailable(result)) { return }
 
-        sendCommand(.init(.SSM_OS3_PASSCODE_DELETE,ID.hexStringtoData())) { _ in
-            result(.success(CHResultStateNetworks(input: CHEmpty())))
+        sendCommand(.init(.SSM_OS3_PASSCODE_DELETE,ID.hexStringtoData())) { response in
+            if response.cmdResultCode == .success {
+                result(.success(CHResultStateNetworks(input: CHEmpty())))
+            } else {
+                result(.failure(self.errorFromResultCode(response.cmdResultCode)))
+            }
         }
     }
 
@@ -30,8 +38,12 @@ extension CHPassCodeCapable where Self: CHSesameBiometricDeviceImpl {
 
         let idData = ID.hexStringtoData()
         let payload = Data([UInt8(idData.count)]) + idData + hexName.hexStringtoData()
-        sendCommand(.init(.SSM_OS3_PASSCODE_CHANGE, payload)) { _ in
-            result(.success(CHResultStateNetworks(input: CHEmpty())))
+        sendCommand(.init(.SSM_OS3_PASSCODE_CHANGE, payload)) { response in
+            if response.cmdResultCode == .success {
+                result(.success(CHResultStateNetworks(input: CHEmpty())))
+            } else {
+                result(.failure(self.errorFromResultCode(response.cmdResultCode)))
+            }
         }
     }
 
@@ -39,15 +51,23 @@ extension CHPassCodeCapable where Self: CHSesameBiometricDeviceImpl {
         if (!self.isBleAvailable(result)) { return }
 
         sendCommand(.init(.SSM_OS3_PASSCODE_MODE_GET)) { response in
-            result(.success(CHResultStateNetworks(input: response.data[0])))
+            if response.cmdResultCode == .success, let mode = response.data.first {
+                result(.success(CHResultStateNetworks(input: mode)))
+            } else {
+                result(.failure(self.errorFromResultCode(response.cmdResultCode)))
+            }
         }
     }
 
     func passCodeModeSet(mode: UInt8, result: @escaping (CHResult<CHEmpty>)) {
         if (!self.isBleAvailable(result)) { return }
 
-        sendCommand(.init(.SSM_OS3_PASSCODE_MODE_SET,Data([mode]))) { _ in
-            result(.success(CHResultStateNetworks(input: CHEmpty())))
+        sendCommand(.init(.SSM_OS3_PASSCODE_MODE_SET,Data([mode]))) { response in
+            if response.cmdResultCode == .success {
+                result(.success(CHResultStateNetworks(input: CHEmpty())))
+            } else {
+                result(.failure(self.errorFromResultCode(response.cmdResultCode)))
+            }
         }
     }
     
@@ -73,73 +93,18 @@ extension CHPassCodeCapable where Self: CHSesameBiometricDeviceImpl {
         sendCommand(.init(.SSM_OS3_PASSCODE_ADD,
                           Data([0xF0, 0x00, UInt8(id.count)]) + id + Data(repeating: 0, count: max(0, 16-id.count)) +
                           Data([UInt8(nameData.count)]) + nameData + Data(repeating: 0, count: max(0, 16-nameData.count))
-                         )) { _ in
-            result(.success(CHResultStateNetworks(input: CHEmpty())))
+                         )) { response in
+            if response.cmdResultCode == .success {
+                result(.success(CHResultStateNetworks(input: CHEmpty())))
+            } else {
+                result(.failure(self.errorFromResultCode(response.cmdResultCode)))
+            }
         }
     }
     
     func passCodeBatchAdd(data: Data, progressCallback: ((Int, Int) -> Void)?, result: @escaping (CHResult<CHEmpty>)) {
-            if (!self.isBleAvailable(result)) { return }
-            
-            DispatchQueue.global().async {
-                let dataSize = UInt16(data.count)
-                var dataIndex: UInt16 = 0
-                let MAX_PAYLOAD_SIZE = 209
-                
-                // 计算总包数
-                let dataSizeInt = Int(dataSize)
-                let maxPayloadInt = Int(MAX_PAYLOAD_SIZE)
-                let totalPackets = (dataSizeInt + maxPayloadInt - 1) / maxPayloadInt
-                var currentPacket = 0
-                
-                L.d("totalPackets: \(totalPackets), dataSize: \(dataSize)")
-                
-                while dataIndex < dataSize {
-                    currentPacket += 1
-                    
-                    // 通知进度
-                    DispatchQueue.main.async {
-                        progressCallback?(currentPacket, totalPackets)
-                    }
-                    
-                    var tempList = Data()
-                    tempList.append(dataIndex.reversedBytes) // 需要反转字节序
-                    tempList.append(dataSize.reversedBytes)  // 需要反转字节序
-                    
-                    let remainingSize = Int(dataSize - dataIndex)
-                    let chunkSize = min(remainingSize, MAX_PAYLOAD_SIZE)
-                    
-                    let endIndex = Int(dataIndex) + chunkSize
-                    tempList.append(data[Int(dataIndex)..<endIndex])
-                    dataIndex += UInt16(chunkSize)
-                    
-                    L.d("Packet \(currentPacket)/\(totalPackets) - size: \(tempList.count)")
-                    
-                    let semaphore = DispatchSemaphore(value: 0)
-                    var sendSuccess = false
-                    
-                    self.sendCommand(.init(.STP_ITEM_CODE_PASSCODES_ADD, tempList)) { _ in
-                        sendSuccess = true
-                        semaphore.signal()
-                    }
-                    
-                    semaphore.wait()
-                    
-                    if !sendSuccess {
-                        result(.failure(NSError(domain: "PassCodeBatchAdd", code: -1,
-                                              userInfo: [NSLocalizedDescriptionKey: "Failed at packet \(currentPacket)"])))
-                        return
-                    }
-                    
-                    // 如果还有数据要发送，延迟4秒
-                    if dataIndex < dataSize {
-                        Thread.sleep(forTimeInterval: 4.0)
-                    }
-                }
-                
-                result(.success(CHResultStateNetworks(input: CHEmpty())))
-            }
-        }
+        sendBatch(.STP_ITEM_CODE_PASSCODES_ADD, data, progress: progressCallback, result: result)
+    }
 }
 
 extension UInt16 {

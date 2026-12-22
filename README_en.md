@@ -141,8 +141,7 @@ final class DeviceScanner: CHBleManagerDelegate, CHDeviceStatusDelegate {
 
     func onBleDeviceStatusChanged(
         device: CHDevice,
-        status: CHDeviceStatus,
-        shadowStatus: CHDeviceStatus?
+        status: CHDeviceStatus
     ) {
         guard status == .readyToRegister(), device.deviceId == target?.deviceId else { return }
         device.register { result in
@@ -283,6 +282,6 @@ flowchart TB
 - Universal Links and the in-app browser accept `https://biz.candyhouse.co/assistant#<handoff-code>` with exactly 64 lowercase hexadecimal characters. Once Biz is ready, iOS forwards the route through the same `navigate` event used for notifications. Biz verifies the account and resumes the conversation. Universal Links require the app ID and the `/assistant` path in the Biz site's `apple-app-site-association` file.
 - iOS has no back key: a swipe from the left edge sends `back` to Biz (nothing happens on a root tab).
 
-Keys are stored in the Keychain (`AfterFirstUnlockThisDeviceOnly`, shared access group), never in WebView storage. Keys in the previous app's `CHDeviceModel.sqlite` move to the Keychain on first launch, and the old file is deleted only after every key reads back. `home.deviceKey` returns only visible or not-yet-uploaded keys.
+Keys are stored in the Keychain (`AfterFirstUnlockThisDeviceOnly`, shared access group), never in WebView storage. Keys in the previous app's `CHDeviceModel.sqlite` move to the Keychain on first launch, and the old file is deleted only after every key reads back. `home.deviceKey` returns the key stored on the phone for the given device UUID.
 
 A login from the previous native app is not carried over, so users sign in again, and KeyHandoff syncs the keys stored on the device.

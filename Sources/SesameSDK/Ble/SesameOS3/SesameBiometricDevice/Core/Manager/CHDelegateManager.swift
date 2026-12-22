@@ -6,7 +6,6 @@
 //  Copyright © 2025 CandyHouse. All rights reserved.
 //
 
-import Foundation
 public class CHDelegateManager {
     // 类型擦除的委托容器
     private class DelegateBox {

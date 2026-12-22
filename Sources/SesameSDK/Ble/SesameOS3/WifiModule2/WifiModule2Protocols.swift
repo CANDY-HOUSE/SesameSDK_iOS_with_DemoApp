@@ -6,9 +6,8 @@
 //  Copyright © 2020 CandyHouse. All rights reserved.
 //
 
-import Foundation
 
-enum WifiModule2ActionCode: UInt8, CustomStringConvertible {
+enum WifiModule2ActionCode: UInt8 {
     case none               = 0
     case registerWM2        = 1
     case loginWM2           = 2
@@ -25,48 +24,6 @@ enum WifiModule2ActionCode: UInt8, CustomStringConvertible {
     case scanWifiSSID       = 19
     case openOTAServer      = 126
     case versionTag         = 127
-
-    var description: String {
-        return String(format: "actionCode:%d", self.rawValue)
-    }
-    
-    var plainName: String {
-        switch self {
-        
-        case .none:
-            return "none"
-        case .registerWM2:
-            return "registerWM2"
-        case .loginWM2:
-            return "loginWM2"
-        case .updateWifiSSID:
-            return "updateWifiSSID"
-        case .updateWifiPassword:
-            return "updateWifiPassword"
-        case .connectWifi:
-            return "connectWifi"
-        case .networkStatus:
-            return "networkStatus"
-        case .deleteSesame2:
-            return "deleteSesame2"
-        case .addSesame2:
-            return "addSesame2"
-        case .initial:
-            return "initial"
-        case .cccd:
-            return "cccd"
-        case .sesame2Keys:
-            return "sesame2Keys"
-        case .resetWM2:
-            return "resetWM2"
-        case .scanWifiSSID:
-            return "scanWifiSSID"
-        case .openOTAServer:
-            return "openOTAServer"
-        case .versionTag:
-            return "versionTag"
-        }
-    }
 }
 
 public struct CHSSID: Equatable {

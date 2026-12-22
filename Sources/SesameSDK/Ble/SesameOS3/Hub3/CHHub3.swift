@@ -6,10 +6,5 @@
 //  Copyright © 2023 CandyHouse. All rights reserved.
 //
 
-import Foundation
 
-public protocol CHHub3: CHWifiModule2 {
-    /// 繼電器是否開啟（true=打開，false=關閉）
-    var isRelayOn: Bool { get }
-    /// 觸發繼電器開關（Hub3 Pro，透過 IoT 透傳指令）
-}
+public protocol CHHub3: CHWifiModule2 {}

@@ -37,18 +37,8 @@ struct SesameBotMechStatus: CHSesameProtocolMechStatus {
     let padding2: UInt8
     let retCode: UInt8     // 0, 1
     var flags: UInt8       // bit1:in_lock_range, bit0:in_unlock_range, other bit: unused
-    var target: Int16 {
-        0
-    }                      // padding no usage
-    var data: Data {
-        battery.data + position.data + motorStatus.data + padding2.data + retCode.data + flags.data
-    }
-    var isClutchFailed: Bool {return flags & 1 > 0}
     var isInLockRange: Bool {return flags & 2 > 0}
     var isInUnlockRange: Bool {return flags & 4 > 0}
-    var isStop: Bool?{motorStatus == 0}
-    var isMoving: Bool { motorStatus != 0 }
-    var isBatteryCritical: Bool { return false }
 
     static func fromData(_ buf: Data) -> SesameBotMechStatus? {
         return to(buf)
@@ -78,29 +68,4 @@ struct SesameBotLoginResponsePayload {
     func switchTimeFromNowTime() -> Int64 {
         return Int64(Date().timeIntervalSince1970) - Int64(systemTime)
     }
-}
-
-struct CHSesameBotFICR {
-    var ir: String
-    var er: String
-
-    static func fromData(_ buf: Data) -> CHSesameBotFICR? {
-        let copy = buf.copyData
-        guard copy.count > 16 else { return nil }
-        let ir = copy[0...15].toHexString()
-        let er = copy[16...].toHexString()
-        return CHSesameBotFICR(ir: ir, er: er)
-    }
-}
-
-struct CHSesameBotClickSeconds {
-    public init(clickLockSecond: Float, clickHoldSecond: Float, clickUnlockSecond: Float) {
-        self.clickLockSecond = clickLockSecond
-        self.clickHoldSecond = clickHoldSecond
-        self.clickUnlockSecond = clickUnlockSecond
-    }
-    
-    public let clickLockSecond: Float
-    public let clickHoldSecond: Float
-    public let clickUnlockSecond: Float
 }

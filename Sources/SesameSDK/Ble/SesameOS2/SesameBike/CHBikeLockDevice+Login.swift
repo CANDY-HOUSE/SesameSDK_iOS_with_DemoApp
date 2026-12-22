@@ -20,7 +20,7 @@ extension CHSesameBikeDevice {
         let sesame2PublicKey = sesame2KeyData.sesame2PublicKey.hexStringtoData()
         self.deviceStatus = .bleLogining()
         
-        let sessionToken = appRandomToken + bikeLockSessionToken!
+        let sessionToken = appRandomToken + mSesameToken!
         
         let appPublicKey = appKeyPair.publicKey
         
@@ -40,50 +40,27 @@ extension CHSesameBikeDevice {
         let sharedSecret = Data(secret)[0...15]
         let sessionKey = CC.CMAC.AESCMAC( sessionToken, key: sharedSecret)
 
-        self.cipher = Sesame2BleCipher(name: deviceId.uuidString,
-                                           sessionKey: sessionKey,
+        self.cipher = Sesame2BleCipher(sessionKey: sessionKey,
                                            sessionToken: sessionToken)
 
         let loginPayload = keyIndex + appPublicKey + appRandomToken + sessionAuth[0...3]
  
-
-        self.commandQueue = DispatchQueue(label: deviceId.uuidString, qos: .userInitiated)
         sendCommand(.init(.sync, .login, loginPayload), isCipher: .plaintext) { res in
-            
-            if  res.cmdItCode == .login && res.cmdResultCode == .success {
+            // 登录失败就断开，等下一条广播重连。
+            if res.cmdResultCode != .success {
+                self.link?.close()
+                return
+            }
+            if  res.cmdItCode == .login {
 
                 if let payload = BikeLockLoginResponsePayload.fromData(res.data) {
                     let timeErrorInterval = payload.bikeLockTimeFromNowTime()
                     self.mechStatus = payload.mechStatus
-                    self.mechSetting = payload.mechSetting
                     if timeErrorInterval > 3 {
                         self.sendCurrentTime(){_ in}
                     }
                     self.deviceStatus = self.mechStatus!.isInLockRange ? .locked() : .unlocked()
                 }
-            }
-        }
-    }
-
-//    func sendSyncTime( payload: Data, _ result: @escaping CHResult<Any>) {
-//        let cmdPayload = Sesame2Payload(.update, .time, payload)
-//        sendCommand(cmdPayload) { (resp) in
-//            result(.success(CHResultStateBLE(input: CHEmpty())))
-//        }
-//    }
-//
-    func sendCurrentTime(_ result: @escaping CHResult<Any>) {
-        let date = Date()
-        var timestamp: UInt32 = UInt32(date.timeIntervalSince1970)
-        let timestampData = Data(bytes: &timestamp,
-                                 count: MemoryLayout.size(ofValue: timestamp))
-        let cmdPayload = Sesame2Payload(.update, .timeNoSig, timestampData)
-        if (!self.isBleAvailable(result)) { return }
-        sendCommand(cmdPayload) { (resp) in
-            if resp.cmdResultCode == .success {
-                result(.success(CHResultStateBLE(input: CHEmpty())))
-            } else {
-                result(.failure(NSError.syncTimeError))
             }
         }
     }

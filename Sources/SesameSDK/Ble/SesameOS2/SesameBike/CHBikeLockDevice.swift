@@ -6,16 +6,10 @@
 //  Copyright © 2020 CandyHouse. All rights reserved.
 //
 
-import CoreBluetooth
+import Foundation
 
-final class CHSesameBikeDevice: CHBaseDevice, CHSesameBike, CHDeviceUtil {
-    
-    var mechSetting: CHSesameBikeMechSettings?
-    var isConnectedByWM2 = false
+final class CHSesameBikeDevice: CHSesameOS2, CHSesameBike, CHDeviceUtil {
 
-    var cipher: Sesame2BleCipher?
-    var fwVersion: UInt8?
-    
     var advertisement: BleAdv? {
         didSet{
             guard let advertisement = advertisement  else {
@@ -28,38 +22,8 @@ final class CHSesameBikeDevice: CHBaseDevice, CHSesameBike, CHDeviceUtil {
         }
     }
 
-    
-    var appRandomToken = Data.generateRandomData(count: 4)
-    func getToken() -> String? {
-        guard let keyIndex = sesame2KeyData?.keyIndex.hexStringtoData(),
-              let bikeLockSessionToken = bikeLockSessionToken else {
-            return nil
-        }
-
-        let sessionToken = appRandomToken + bikeLockSessionToken
-        let appPublicKey = appKeyPair.publicKey
-        let signPayload = keyIndex + appPublicKey + sessionToken
-        return signPayload.toHexString()
+    override func onGattSesamePublish(itemCode: SesameItemCode, data: Data) {
+        super.onGattSesamePublish(itemCode: itemCode, data: data)
+        onBikeLockGattPublish(itemCode: itemCode, data: data)
     }
-    var bikeLockSessionToken: Data? {
-        didSet{
-            if self.isRegistered {
-                if isGuestKey {
-                    guard let token = getToken() else { return }
-                    sign(token: token) { signResult in
-                        if case let .success(signedToken) = signResult {
-                            self.login(token: signedToken.data)
-                        }
-                    }
-                } else if deviceStatus == .waitingGatt() {
-                    login()
-                }
-            } else {
-                self.deviceStatus = .readyToRegister()
-                self.sesame2KeyData = nil
-            }
-        }
-    }
-
-
 }

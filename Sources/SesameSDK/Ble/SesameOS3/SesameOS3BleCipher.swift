@@ -11,14 +11,12 @@ import Foundation
 class SesameOS3BleCipher {
     var encryptCounter: UInt64
     var decryptCounter: UInt64
-    var name: String
     var sessionKey: [UInt8]
     var sessionToken: Data
 
-    init(name:String, sessionKey: Data, sessionToken: Data) {
+    init(sessionKey: Data, sessionToken: Data) {
         self.sessionKey = sessionKey.bytes
         self.sessionToken = sessionToken
-        self.name = name
         self.encryptCounter = 0
         self.decryptCounter = 0
     }

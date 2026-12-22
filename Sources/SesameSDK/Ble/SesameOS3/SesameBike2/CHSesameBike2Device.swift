@@ -7,7 +7,6 @@
 //
 
 import Foundation
-import CoreBluetooth
 
 class CHSesameBike2Device: CHSesameOS3LockBase, CHSesameBike2 {
     
@@ -31,10 +30,6 @@ class CHSesameBike2Device: CHSesameOS3LockBase, CHSesameBike2 {
             L.d("[bk2][publish]!![\(itemCode.rawValue)]")
         }
     }
-    
-    override func notifyHistoryReceived(_ result: Result<CHResultState<Data>, Error>) {
-        (self.delegate as? CHSesameBike2Delegate)?.onHistoryReceived(device: self, result: result)
-    }
 }
 
 extension CHSesameBike2Device {
@@ -42,7 +37,6 @@ extension CHSesameBike2Device {
     public func unlock(historytag: Data?, result: @escaping (CHResult<CHEmpty>))  {
         if (!self.isBleAvailable(result)) { return }
         sendCommand(.init(.unlock,historytag)) { responsePayload in
-            //L.d("[bk2][unlock][sendCommand] res =>",responsePayload.cmdResultCode)
             if responsePayload.cmdResultCode == .success {
                 result(.success(CHResultStateBLE(input: CHEmpty())))
             } else {

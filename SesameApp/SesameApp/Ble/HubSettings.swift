@@ -83,12 +83,6 @@ final class HubSettings {
         }
     }
 
-    func close() {
-        Set(sessions.keys).union(disconnects.keys).union(wifi.keys).forEach(clearSession)
-        ota.values.forEach { $0.timeout?.cancel() }
-        ota.removeAll()
-    }
-
     func snapshot(_ id: String, _ device: CHWifiModule2) -> [String: Any] {
         var hub: [String: Any] = [:]
         if device.loggedIn {

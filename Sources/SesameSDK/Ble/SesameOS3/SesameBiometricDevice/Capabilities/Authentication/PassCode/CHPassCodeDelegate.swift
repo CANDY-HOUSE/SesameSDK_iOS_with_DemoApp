@@ -15,14 +15,3 @@ public protocol CHPassCodeDelegate: AnyObject {
     func onPassCodeModeChanged(mode: UInt8)
     func onPassCodeDelete(device: CHSesameConnector, id: String)
 }
-
-
-public extension CHPassCodeDelegate {
-    func onPassCodeReceiveStart(device: CHSesameConnector){}
-    func onPassCodeReceiveEnd(device: CHSesameConnector){}
-    func onPassCodeReceive(device: CHSesameConnector, id: String, hexName: String, type: UInt8){}
-    func onPassCodeChanged(device: CHSesameConnector, id: String, hexName: String, type: UInt8){}
-    func onPassCodeModeChanged(mode: UInt8){}
-    func onPassCodeDelete(device: CHSesameConnector, passCodeId: String){}
-}
-

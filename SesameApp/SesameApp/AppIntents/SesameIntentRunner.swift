@@ -1,4 +1,3 @@
-import AppIntents
 import Foundation
 import SesameSDK
 
@@ -19,8 +18,8 @@ enum SesameIntentRunner {
         guard let key = KeyStore.shared.key(target.id) else { throw SesameIntentError.unreachable(target.name) }
         let ble = BleController.shared
         ble.restoreSaved()
-        ble.startIntent()
-        defer { ble.stopIntent() }
+        ble.startIntent(target.id)
+        defer { ble.stopIntent(target.id) }
         let gateway = GatewayState()
         let lookup = Task {
             gateway.online = try await gatewayClient().shadow(deviceId: key.deviceUUID).gatewayOnline

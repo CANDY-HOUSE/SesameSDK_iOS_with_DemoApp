@@ -46,14 +46,16 @@ extension CHSesameBotDevice {
         if(!isBleAvailable(result)){return}
 
         sendCommand(.init(.read, .versionTag)) { (payload) in
-            if let tag = Sesame2VersionTag.fromData(payload.data) {
-                if payload.cmdResultCode == .success {
-                    result(.success(CHResultStateNetworks(input: tag.gitRevision)))
-                    CHBleSupport.host.postFirmwareVersion(deviceId: self.deviceId, versionTag: tag.gitRevision) { _ in }
-                } else {
-                    result(.failure(self.errorFromResultCode(payload.cmdResultCode)))
-                }
+            guard payload.cmdResultCode == .success else {
+                result(.failure(self.errorFromResultCode(payload.cmdResultCode)))
+                return
             }
+            guard let tag = Sesame2VersionTag.fromData(payload.data) else {
+                result(.failure(NSError.parseError))
+                return
+            }
+            result(.success(CHResultStateNetworks(input: tag.gitRevision)))
+            CHBleSupport.host.postFirmwareVersion(deviceId: self.deviceId, versionTag: tag.gitRevision) { _ in }
         }
     }
 }

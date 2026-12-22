@@ -149,7 +149,7 @@ extension BleRegistrationController: CHBleManagerDelegate, CHDeviceStatusDelegat
         }
     }
 
-    func onBleDeviceStatusChanged(device: CHDevice, status: CHDeviceStatus, shadowStatus: CHDeviceStatus?) {
+    func onBleDeviceStatusChanged(device: CHDevice, status: CHDeviceStatus) {
         DispatchQueue.main.async {
             self.attempt()
             if self.active { self.publishDevices() }

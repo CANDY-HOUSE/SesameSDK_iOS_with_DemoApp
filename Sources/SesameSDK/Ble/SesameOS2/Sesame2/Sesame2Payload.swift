@@ -23,13 +23,6 @@ struct Sesame2Payload {
         self.data = data ?? Data()
     }
 
-    init(_ payload: Data) {
-        let content = payload.copyData
-        opCode = content.count > 0 ? Sesame2OpCode(rawValue: content[0]) ?? .undefine : .undefine
-        itemCode = content.count > 1 ? SesameItemCode(rawValue: content[1]) ?? .none : .none
-        data = content.count > 2 ? content[2...].copyData : Data()
-    }
-
     func toDataWithHeader() -> Data {
         let itemCodeData = itemCode.rawValue.data
         let opCodeData =   opCode.rawValue.data
@@ -78,23 +71,6 @@ struct Sesame2CmdResponsePayload {
 }
 
 // MARK: - Response
-struct IRPubKeySymKeyPayload {
-    var IR: String?
-    var publicKey: String?
-    var symmetricKey: String?
-    
-    static func fromData(_ buf: Data) -> IRPubKeySymKeyPayload? {
-        let copyData = buf.copyData
-        let ir = copyData[safeBound: 0...15]?.toHexString()
-        let publicKey = copyData[safeBound: 16...79]?.toHexString()
-        let symmetricKey = copyData[safeBound: 80...111]?.toHexString()
-        let ficr = IRPubKeySymKeyPayload(IR: ir,
-                              publicKey: publicKey,
-                              symmetricKey: symmetricKey)
-        return ficr
-    }
-}
-
 struct Sesame2LoginResponsePayload {
     var systemTime: UInt32
     var fwVersion: UInt8
@@ -136,69 +112,17 @@ public struct CHSesame2MechSettings {
     }
 }
 
-public enum CHSesame2RetCodeType: UInt8 {
-    case none = 0
-    case success = 1
-    case failEngage = 2
-    case failMoveStart = 3
-    case failMove = 4
-    case failCheck = 5
-    case failDetach = 6
-    case failLoosen = 7
-    case aborted = 8
-    
-    public var description: String {
-        switch self {
-        case .none:
-            return "none"
-        case .success:
-            return "success"
-        case .failEngage:
-            return "failEngage"
-        case .failMoveStart:
-            return "failMoveStart"
-        case .failMove:
-            return "failMove"
-        case .failCheck:
-            return "failCheck"
-        case .failDetach:
-            return "failDetach"
-        case .failLoosen:
-            return "failLoosen"
-        case .aborted:
-            return "aborted"
-        }
-    }
-}
-
 struct Sesame2MechStatus: CHSesameProtocolMechStatus {
     let battery: UInt16
     let target: Int16
     let position: Int16
     let retCode: UInt8
     let flags: UInt8
-    var data: Data {
-//        5d03 0080 fbff 00 12 B:10010     lock
-//        5d03 0080 d200 00 14 B:10100     unlock
-//        5d03 0080 0000 00 13 B:10011     lock
-//        5d03 0080 d200 00 14 B:10100     unlock
-//        5d03 0080 0200 00 92 B:10010010  lock
-        battery.data + target.data + position.data + retCode.data + flags.data
-    }
-    var isClutchFailed: Bool { return flags & 1 > 0 }
     var isInLockRange: Bool { return flags & 2 > 0 }
     var isInUnlockRange: Bool { return flags & 4 > 0 }
-    var isStop: Bool?{return nil}
-    var isBatteryCritical: Bool { return flags & 32 > 0 }
 
     static func fromData(_ buf: Data) -> Sesame2MechStatus? {
         return to(buf)
-    }
-    func ss5Adapter() -> Data {
-        L.d("[s5 pro][iot] ss5Adapter <=")
-        let battss5:UInt16 = UInt16((Int(battery) * 3600 / 1023))
-        let positionss5:Int16 = Int16((Int(position) * 360 / 1024))
-        return battss5.data + target.data + positionss5.data  + flags.data
     }
 }
 
@@ -245,4 +169,3 @@ struct Sesame2Autolock {
         return Data(bytes: &self, count: MemoryLayout<Sesame2Autolock>.size)
     }
 }
-

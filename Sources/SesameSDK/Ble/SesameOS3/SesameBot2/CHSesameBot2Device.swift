@@ -7,7 +7,6 @@
 //
 
 import Foundation
-import CoreBluetooth
 
 class CHSesameBot2Device: CHSesameOS3LockBase, CHSesameBot2 {
     
@@ -34,10 +33,6 @@ class CHSesameBot2Device: CHSesameOS3LockBase, CHSesameBot2 {
         default:
             L.d("[bot2][publish]!![\(data.bytes)]")
         }
-    }
-    
-    override func notifyHistoryReceived(_ result: Result<CHResultState<Data>, Error>) {
-        (self.delegate as? CHSesameBot2Delegate)?.onHistoryReceived(device: self, result: result)
     }
 }
 
@@ -71,7 +66,7 @@ extension CHSesameBot2Device {
     
     func selectScript(index: UInt8, result: @escaping (CHResult<CHEmpty>)) {
         if (!self.isBleAvailable(result)) { return }
-        sendCommand(.init(SesameItemCode.scriptSelect, index != nil ? Data([index]) : nil)) { payload in
+        sendCommand(.init(SesameItemCode.scriptSelect, Data([index]))) { payload in
             if payload.cmdResultCode == .success {
                 result(.success(CHResultStateBLE(input:CHEmpty())))
             } else {

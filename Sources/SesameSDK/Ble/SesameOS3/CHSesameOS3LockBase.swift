@@ -7,11 +7,9 @@
 //
 
 import Foundation
-import CoreBluetooth
 
 class CHSesameOS3LockBase: CHSesameOS3, CHDeviceUtil, CHSesameLock {
 
-    var isConnectedByWM2 = false
     private(set) var sensorDetectIntervalMs: Int16 = CHDeviceUnsetSensorDetectInterval {
         didSet {
             guard oldValue != sensorDetectIntervalMs,
@@ -44,6 +42,22 @@ class CHSesameOS3LockBase: CHSesameOS3, CHDeviceUtil, CHSesameLock {
                 isHistory = advertisement.adv_tag_b1
             }
         }
+    }
+
+    override var registeredStatus: CHDeviceStatus {
+        mechStatus?.isInLockRange == true ? .locked() : .unlocked()
+    }
+
+    /// 回包是状态 7、设置 6、公钥 64 字节；Bot 2 / Bike 2 的旧格式是状态 3、公钥 64 字节。
+    override func registrationSecret(from data: Data) throws -> Data {
+        if data.count >= 77, let status = Sesame5MechStatus.fromData(data[0...6]), let secret = try? deviceSecret(publicKey: data[13...76]) {
+            mechStatus = status
+            return secret
+        }
+        guard data.count >= 67, let status = CHSesameBike2MechStatus.fromData(data[0...2]) else { throw NSError.parseError }
+        let secret = try deviceSecret(publicKey: data[3...66])
+        mechStatus = status
+        return secret
     }
 
     override func onGattSesamePublish(_ payload: SesameOS3PublishPayload) {
@@ -83,16 +97,10 @@ class CHSesameOS3LockBase: CHSesameOS3, CHDeviceUtil, CHSesameLock {
     func handleLockDevicePublish(_ payload: SesameOS3PublishPayload) {
     }
 
-    /// 子類覆寫：把 history 結果派發給各自 delegate
-    func notifyHistoryReceived(_ result: Result<CHResultState<Data>, Error>) {
-    }
-
     func readHistoryCommand(_ result: @escaping (CHResult<CHEmpty>)) {
         self.sendCommand(.init(.history, "01".hexStringtoData())) { response in
             if response.cmdResultCode == .success {
                 let histItem = response.data.copyData
-                self.notifyHistoryReceived(.success(CHResultStateBLE(input: histItem)))
-
                 guard histItem.count >= 4, CHBleSupport.host.isNetworkAvailable(),
                       CHBleSupport.host.shouldUploadHistory(deviceId: self.deviceId) else { return }
 
@@ -103,7 +111,6 @@ class CHSesameOS3LockBase: CHSesameOS3, CHDeviceUtil, CHSesameLock {
                     }
                 }
             } else {
-                self.notifyHistoryReceived(.failure(self.errorFromResultCode(response.cmdResultCode)))
                 self.isHistory = false
             }
         }

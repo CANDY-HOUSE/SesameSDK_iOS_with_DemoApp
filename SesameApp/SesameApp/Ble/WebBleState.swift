@@ -6,7 +6,6 @@ extension CHDeviceStatus {
         case .noBleSignal: return "noBleSignal"
         case .receivedBle: return "receivedBle"
         case .bleConnecting: return "bleConnecting"
-        case .reset: return "reset"
         case .waitingGatt: return "waitingGatt"
         case .bleLogining: return "bleLogining"
         case .readyToRegister: return "readyToRegister"

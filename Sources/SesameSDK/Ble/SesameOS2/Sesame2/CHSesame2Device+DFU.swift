@@ -10,9 +10,7 @@ import CoreBluetooth
 
 extension CHSesame2Device {
     public func updateFirmware(result: @escaping CHResult<CBPeripheral?>) {
-//        L.d("測試dfu",isRegistered,deviceStatus.description)
         if(deviceStatus == .dfumode()){
-//            L.d("peripheral",peripheral?.identifier ?? "")
             result(.success(CHResultStateBLE(input: self.peripheral)))
         }else if(isRegistered){
             if(!isBleAvailable(result)){return}
@@ -27,7 +25,6 @@ extension CHSesame2Device {
                 }
             }
         } else {
-//            L.d("我發送了明文 enableDFU")
             var dfuConfi = Sesame2DFUConfiguration(enabled: true)
             let payload = Sesame2Payload(.update, .enableDFU, dfuConfi.toData())
             
@@ -44,15 +41,16 @@ extension CHSesame2Device {
     public func getVersionTag(result: @escaping (CHResult<String>))  {
         if(!isBleAvailable(result)){ return }
         sendCommand(.init(.read, .versionTag)) { (payload) in
-            
-            if let tag = Sesame2VersionTag.fromData(payload.data) {
-                if payload.cmdResultCode == .success {
-                    result(.success(CHResultStateNetworks(input: tag.gitRevision)))
-                    CHBleSupport.host.postFirmwareVersion(deviceId: self.deviceId, versionTag: tag.gitRevision) { _ in }
-                } else {
-                    result(.failure(self.errorFromResultCode(payload.cmdResultCode)))
-                }
-            }   
+            guard payload.cmdResultCode == .success else {
+                result(.failure(self.errorFromResultCode(payload.cmdResultCode)))
+                return
+            }
+            guard let tag = Sesame2VersionTag.fromData(payload.data) else {
+                result(.failure(NSError.parseError))
+                return
+            }
+            result(.success(CHResultStateNetworks(input: tag.gitRevision)))
+            CHBleSupport.host.postFirmwareVersion(deviceId: self.deviceId, versionTag: tag.gitRevision) { _ in }
         }
     }
 }

@@ -141,8 +141,7 @@ final class DeviceScanner: CHBleManagerDelegate, CHDeviceStatusDelegate {
 
     func onBleDeviceStatusChanged(
         device: CHDevice,
-        status: CHDeviceStatus,
-        shadowStatus: CHDeviceStatus?
+        status: CHDeviceStatus
     ) {
         guard status == .readyToRegister(), device.deviceId == target?.deviceId else { return }
         device.register { result in
@@ -283,6 +282,6 @@ flowchart TB
 - `https://biz.candyhouse.co/assistant#<引き継ぎコード>` は Universal Links とアプリ内ブラウザで共通です。iOS は小文字の 16 進数 64 桁だけを受け付け、Biz の準備ができるとプッシュ通知と同じ `navigate` イベントを送ります。本人確認と会話の復元は Biz が担当します。Universal Links を利用するには、Biz 側の `apple-app-site-association` にアプリ ID とパス `/assistant` を登録します。
 - iOS には戻るキーがないため、左端からのスワイプで Biz に `back` を送ります（タブのルート画面では何もしません）。
 
-鍵は Keychain（`AfterFirstUnlockThisDeviceOnly`、共有グループ）に保存し、WebView ストレージには置きません。旧ネイティブ版の `CHDeviceModel.sqlite` の鍵は初回起動時に Keychain へ移し、読み戻し確認後に旧ファイルを削除します。`home.deviceKey` は表示中または未アップロードの鍵だけを返します。
+鍵は Keychain（`AfterFirstUnlockThisDeviceOnly`、共有グループ）に保存し、WebView ストレージには置きません。旧ネイティブ版の `CHDeviceModel.sqlite` の鍵は初回起動時に Keychain へ移し、読み戻し確認後に旧ファイルを削除します。`home.deviceKey` はデバイス UUID で指定された端末内の鍵を返します。
 
 旧ネイティブ版のログインは引き継がれず、再ログインが必要です。端末内の鍵は KeyHandoff が同期します。

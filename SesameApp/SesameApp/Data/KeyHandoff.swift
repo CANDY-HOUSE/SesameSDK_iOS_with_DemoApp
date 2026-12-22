@@ -32,11 +32,6 @@ enum KeyHandoff {
         KeyStore.shared.key(id)
     }
 
-    static func isInScope(_ id: String) -> Bool {
-        let id = id.lowercased()
-        return pendingIds().contains(id) || (defaults.stringArray(forKey: visibleKey)?.contains(id) ?? false)
-    }
-
     static func name(_ key: CHDeviceKey) -> String {
         defaults.string(forKey: "deviceName.\(key.deviceUUID.uuidString.lowercased())") ?? key.deviceModel
     }
@@ -59,6 +54,7 @@ enum KeyHandoff {
         let id = id.lowercased()
         defaults.removeObject(forKey: "deviceName.\(id)")
         defaults.removeObject(forKey: "keyLevel.\(id)")
+        LegacyMigration.forget(id)
     }
 
     static func saved() -> [CHDeviceKey] {

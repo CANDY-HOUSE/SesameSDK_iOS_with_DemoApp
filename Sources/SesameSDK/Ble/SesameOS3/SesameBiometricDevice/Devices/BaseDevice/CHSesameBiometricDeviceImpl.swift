@@ -7,21 +7,17 @@
 //
 
 import Foundation
-import CoreBluetooth
 
 class CHSesameBiometricDeviceImpl: CHSesameOS3,
                                    CHSesameBiometricDevice,
-                                   CHSesameBiometricEventHost,
                                    CHDeviceUtil,
                                    CHDevice,
-                                   CHMechanicalSettingsCapable,
                                    CHCardCapable,
                                    CHFingerPrintCapable,
                                    CHPassCodeCapable,
                                    CHPalmCapable,
                                    CHFaceCapable{
 
-    let deviceType: BiometricDeviceType
     let supportedCapabilities: Set<BiometricCapability>
 
     private var _advertisement: BleAdv?
@@ -30,7 +26,6 @@ class CHSesameBiometricDeviceImpl: CHSesameOS3,
 
     let delegateManager = CHDelegateManager()
 
-    public var mechSetting: CHSesameBaseMechSettings?
     public var triggerDelaySetting: CHRemoteBaseTriggerSettings?
 
     private var _radarPayload: Data = Data([0x33, 0x10, 0x00, 0x00, 0x00])
@@ -41,20 +36,14 @@ class CHSesameBiometricDeviceImpl: CHSesameOS3,
             notifyRadarReceive(payload: _radarPayload)
         }
     }
-    init(deviceType: BiometricDeviceType, supportedCapabilities: Set<BiometricCapability>) {
-        self.deviceType = deviceType
+    init(supportedCapabilities: Set<BiometricCapability>) {
         self.supportedCapabilities = supportedCapabilities
         super.init()
     }
 
     required override init() {
-        self.deviceType = .sesameTouch
         self.supportedCapabilities = []
         super.init()
-    }
-
-    deinit {
-        clearEventHandlers()
     }
 
     public var sesame2Keys: [String: String] {
@@ -79,23 +68,9 @@ class CHSesameBiometricDeviceImpl: CHSesameOS3,
         }
     }
 
-    public func getProductType() -> CHProductModel? {
-        return advertisement?.productType
-    }
-
-    public func setAdvertisement(_ advertisement: Any?) {
-        if let adv = advertisement as? BleAdv {
-            self.advertisement = adv
-        }
-    }
-
     public func registerEventHandler(for itemCode: SesameItemCode,
                                      handler: @escaping (SesameItemCode, Data) -> Void) {
         eventHandlers[itemCode] = handler
-    }
-
-    private func clearEventHandlers() {
-        eventHandlers.removeAll()
     }
 
     override func onGattSesamePublish(_ payload: SesameOS3PublishPayload) {
@@ -128,4 +103,32 @@ class CHSesameBiometricDeviceImpl: CHSesameOS3,
         delegateManager.notify(type, handler: handler)
     }
 
+
+    /// 分包发送：设备每包先回包，收齐后才写 flash，所以收到成功就发下一包。
+    func sendBatch(_ itemCode: SesameItemCode, _ data: Data, progress: ((Int, Int) -> Void)?, result: @escaping CHResult<CHEmpty>) {
+        if !isBleAvailable(result) { return }
+        let total = (data.count + CHSesameBiometricDeviceImpl.batchPayloadSize - 1) / CHSesameBiometricDeviceImpl.batchPayloadSize
+        func send(_ index: Int) {
+            let start = index * CHSesameBiometricDeviceImpl.batchPayloadSize
+            guard start < data.count else {
+                result(.success(CHResultStateNetworks(input: CHEmpty())))
+                return
+            }
+            DispatchQueue.main.async {
+                progress?(index + 1, total)
+            }
+            let end = min(start + CHSesameBiometricDeviceImpl.batchPayloadSize, data.count)
+            let packet = UInt16(start).reversedBytes + UInt16(data.count).reversedBytes + data[data.startIndex + start ..< data.startIndex + end]
+            sendCommand(.init(itemCode, packet)) { response in
+                if response.cmdResultCode == .success {
+                    send(index + 1)
+                } else {
+                    result(.failure(NSError(domain: "BatchAdd", code: -1, userInfo: [NSLocalizedDescriptionKey: "Failed at packet \(index + 1)"])))
+                }
+            }
+        }
+        send(0)
+    }
+
+    private static let batchPayloadSize = 209
 }

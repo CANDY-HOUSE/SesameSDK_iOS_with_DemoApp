@@ -17,8 +17,12 @@ extension CHSesameBiometricDeviceImpl {
             let noDashUUID = device.deviceId.uuidString.replacingOccurrences(of: "-", with: "", options: [], range: nil)
             let noDashUUIDData = noDashUUID.hexStringtoData()
             let ssmSecKa = device.getKey()!.secretKey.hexStringtoData()
-            sendCommand(.init(.addSesame, noDashUUIDData + ssmSecKa)) { _ in
-                result(.success(CHResultStateNetworks(input: CHEmpty())))
+            sendCommand(.init(.addSesame, noDashUUIDData + ssmSecKa)) { response in
+                if response.cmdResultCode == .success {
+                    result(.success(CHResultStateNetworks(input: CHEmpty())))
+                } else {
+                    result(.failure(self.errorFromResultCode(response.cmdResultCode)))
+                }
             }
         } else {
             let noDashUUID = device.deviceId.uuidString.replacingOccurrences(of: "-", with: "", options: [], range: nil)
@@ -28,8 +32,12 @@ extension CHSesameBiometricDeviceImpl {
             let publicKeyData = device.getKey()!.sesame2PublicKey.hexStringtoData()
             let ssmSecKa = device.getKey()!.secretKey.hexStringtoData()
             let allKey = sesame2IR + publicKeyData + ssmSecKa
-            sendCommand(.init(.addSesame, allKey)) { _ in
-                result(.success(CHResultStateNetworks(input: CHEmpty())))
+            sendCommand(.init(.addSesame, allKey)) { response in
+                if response.cmdResultCode == .success {
+                    result(.success(CHResultStateNetworks(input: CHEmpty())))
+                } else {
+                    result(.failure(self.errorFromResultCode(response.cmdResultCode)))
+                }
             }
         }
     }
@@ -45,14 +53,22 @@ extension CHSesameBiometricDeviceImpl {
             let base64String = noDashUUID.hexStringtoData().base64EncodedString().replacingOccurrences(of: "=", with: "")
             let ssmIRData = Data(base64String.utf8)
 
-            sendCommand(.init(.removeSesame, ssmIRData)) { _ in
-                result(.success(CHResultStateNetworks(input: CHEmpty())))
+            sendCommand(.init(.removeSesame, ssmIRData)) { response in
+                if response.cmdResultCode == .success {
+                    result(.success(CHResultStateNetworks(input: CHEmpty())))
+                } else {
+                    result(.failure(self.errorFromResultCode(response.cmdResultCode)))
+                }
             }
 
         } else {
             let noDashUUID = tag.replacingOccurrences(of: "-", with: "", options: [], range: nil)
-            sendCommand(.init(.removeSesame, noDashUUID.hexStringtoData())) { _ in
-                result(.success(CHResultStateNetworks(input: CHEmpty())))
+            sendCommand(.init(.removeSesame, noDashUUID.hexStringtoData())) { response in
+                if response.cmdResultCode == .success {
+                    result(.success(CHResultStateNetworks(input: CHEmpty())))
+                } else {
+                    result(.failure(self.errorFromResultCode(response.cmdResultCode)))
+                }
             }
         }
     }
@@ -61,8 +77,12 @@ extension CHSesameBiometricDeviceImpl {
     func setRadarSensitivity(payload: Data, result: @escaping CHResult<CHEmpty>) {
         if (!self.isBleAvailable(result)) { return }
 
-        sendCommand(.init(.SSM_OS3_RADAR_PARAM_SET, payload)) { _ in
-            result(.success(CHResultStateNetworks(input: CHEmpty())))
+        sendCommand(.init(.SSM_OS3_RADAR_PARAM_SET, payload)) { response in
+            if response.cmdResultCode == .success {
+                result(.success(CHResultStateNetworks(input: CHEmpty())))
+            } else {
+                result(.failure(self.errorFromResultCode(response.cmdResultCode)))
+            }
         }
     }
 

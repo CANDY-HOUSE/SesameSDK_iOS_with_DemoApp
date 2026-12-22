@@ -6,13 +6,20 @@
 //  Copyright © 2023 CandyHouse. All rights reserved.
 //
 import Foundation
-import CoreBluetooth
 
 class CHSesame5Device: CHSesameOS3LockBase, CHSesame5 {
     
     var mechSetting: CHSesame5MechSettings?
     var opsSetting: CHSesame5OpsSettings?
     
+    override func registrationSecret(from data: Data) throws -> Data {
+        let secret = try super.registrationSecret(from: data)
+        if data.count >= 77 {
+            mechSetting = CHSesame5MechSettings.fromData(data[7...12])
+        }
+        return secret
+    }
+
     override func handleLockDevicePublish(_ payload: SesameOS3PublishPayload) {
         let itemCode = payload.itemCode
         let data = payload.payload
@@ -38,10 +45,6 @@ class CHSesame5Device: CHSesameOS3LockBase, CHSesame5 {
         default:
             L.d("!![ss5][pub][\(itemCode.rawValue)]")
         }
-    }
-    
-    override func notifyHistoryReceived(_ result: Result<CHResultState<Data>, Error>) {
-        (self.delegate as? CHSesame5Delegate)?.onHistoryReceived(device: self, result: result)
     }
 }
 
@@ -101,6 +104,8 @@ extension CHSesame5Device {
         return sendCommand(.init( .autolock, payload)) { (payload) in
             if payload.cmdResultCode == .success {
                 result(.success(CHResultStateBLE(input: delay)))
+            } else {
+                result(.failure(self.errorFromResultCode(payload.cmdResultCode)))
             }
         }
     }
@@ -112,6 +117,8 @@ extension CHSesame5Device {
         sendCommand(.init(.OPS_CONTROL, payload)) { (payload) in
             if payload.cmdResultCode == .success {
                 result(.success(CHResultStateBLE(input: delay)))
+            } else {
+                result(.failure(self.errorFromResultCode(payload.cmdResultCode)))
             }
         }
     }
@@ -167,13 +174,8 @@ struct Sesame5MechStatus: CHSesameProtocolMechStatus {
     let target: Int16
     let position: Int16
     let flags: UInt8
-    var data: Data {battery.data + target.data + position.data  + flags.data}
-    var isClutchFailed: Bool { return flags & 1 > 0 }
     var isInLockRange: Bool { return flags & 2 > 0 }
     var isInUnlockRange: Bool { return flags & 4 > 0 }
-    var isStop: Bool? { return flags & 16 > 0 }
-    var isBatteryCritical: Bool { return flags & 32 > 0 }
-    var isCritical: Bool? { return flags & 8 > 0 }
     
     static func fromData(_ buf: Data) -> Sesame5MechStatus? {
         return buf.loadStruct(self)

@@ -76,19 +76,6 @@ class SafeDictionary<Key: Hashable, Value> {
         }
     }
     
-    public func removeAll(keepingCapacity: Bool = false) {
-        concurrentQueue.async(flags: .barrier) { [weak self] in
-            guard let self = self else { return }
-            self.dictionary.removeAll(keepingCapacity: keepingCapacity)
-        }
-    }
-    
-    public func accessWithBlock(_ block: @escaping ([Key: Value]) -> Void) {
-        concurrentQueue.async(flags: .barrier) {
-            block(self.dictionary)
-        }
-    }
-    
     public subscript(key: Key) -> Value? {
         get {
             return self.value(key: key)

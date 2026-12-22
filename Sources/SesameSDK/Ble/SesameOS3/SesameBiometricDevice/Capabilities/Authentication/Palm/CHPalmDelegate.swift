@@ -15,15 +15,4 @@ public protocol CHPalmDelegate: AnyObject {
     func onPalmChanged(device: CHSesameConnector, id: String, name: String, type: UInt8)
     func onPalmModeChanged(mode: UInt8)
     func onPalmDeleted(palmId: UInt8,isSuccess:Bool)
-    
 }
-
-public extension  CHPalmDelegate {
-    func onPalmReceiveStart(device: CHSesameConnector){}
-    func onPalmReceiveEnd(device: CHSesameConnector){}
-    func onPalmReceive(device: CHSesameConnector, id: String, name: String, type: UInt8){}
-    func onPalmChanged(device: CHSesameConnector, id: String, name: String, type: UInt8){}
-    func onPalmModeChanged(mode: UInt8){}
-    func onPalmDeleted(palmId: UInt8,isSuccess:Bool){}
-}
-

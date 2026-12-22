@@ -4,13 +4,16 @@ import UIKit
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        LegacyMigration.prepareInstall()
-        if application.isProtectedDataAvailable { LegacyMigration.run() }
+        LegacyMigration.restore()
         CHBleSupport.initialize(host: BleBackend.shared, keys: KeyStore.shared, gatewayTenantId: AppConfig.gatewayTenantId)
         PushManager.shared.start(application)
         AutoUnlock.shared.start()
         WatchKeySync.shared.start()
         return true
+    }
+
+    func applicationProtectedDataDidBecomeAvailable(_ application: UIApplication) {
+        LegacyMigration.restore()
     }
 
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {

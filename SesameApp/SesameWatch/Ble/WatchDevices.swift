@@ -157,7 +157,7 @@ final class WatchDevices: NSObject, ObservableObject {
 }
 
 extension WatchDevices: CHDeviceStatusAndKeysDelegate {
-    nonisolated func onBleDeviceStatusChanged(device: CHDevice, status: CHDeviceStatus, shadowStatus: CHDeviceStatus?) {
+    nonisolated func onBleDeviceStatusChanged(device: CHDevice, status: CHDeviceStatus) {
         Task { @MainActor in self.statusChanged(device) }
     }
 
