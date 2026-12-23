@@ -235,6 +235,7 @@ final class SesameViewController: UIViewController, WKNavigationDelegate, WKUIDe
         observers.append(center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             guard let self else { return }
             AutoUnlock.shared.refreshNotificationSetting()
+            WatchKeySync.shared.push()
             if self.bleRequested { self.requestBle() }
             self.emit("resume")
         })

@@ -40,6 +40,8 @@ final class WatchKeySync: NSObject, WCSessionDelegate {
         if let name = ble.os2HistoryTag() { context["historyName"] = name }
         let dictionary = context as NSDictionary
         guard sent != dictionary else { return }
+        // The system drops a context equal to the last one, even if the Watch app was reinstalled since.
+        context["sentAt"] = Date()
         do {
             try WCSession.default.updateApplicationContext(context)
             sent = dictionary
@@ -57,6 +59,11 @@ final class WatchKeySync: NSObject, WCSessionDelegate {
             self.sent = nil
             self.push()
         }
+    }
+
+    /// The Watch has no devices, e.g. after a reinstall.
+    func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+        sessionWatchStateDidChange(session)
     }
 
     func sessionDidBecomeInactive(_ session: WCSession) {}
