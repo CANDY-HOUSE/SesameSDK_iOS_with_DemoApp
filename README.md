@@ -275,7 +275,7 @@ flowchart TB
   Backend --> Biz[Biz cloudRequest]
 ```
 
-- ページ → ネイティブ：`webkit.messageHandlers.sesameNative`。メインフレームかつ `SesameWebOrigin` と同じ scheme・host・port の場合のみ受け付けます。
+- ページ → ネイティブ：`webkit.messageHandlers.sesameNative`。メインフレームかつ `AppConfig.webOrigin` と同じ scheme・host・port の場合のみ受け付けます。
 - ネイティブ → ページ：`__sesameNativeReceive`。メッセージ形式（`{action, requestId, ...}`、`{type, data}`）とアクション名は Android と同じです。
 - ドキュメントが切り替わると Bridge の世代を進め、未完了の要求と遅れた応答を破棄します。
 - 外部ページは Bridge を持たない別の WKWebView で開き、http・mailto・tel はシステムに渡します。カメラ・マイクは信頼元にのみ許可します。

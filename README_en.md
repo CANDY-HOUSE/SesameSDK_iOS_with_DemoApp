@@ -275,7 +275,7 @@ flowchart TB
   Backend --> Biz[Biz cloudRequest]
 ```
 
-- Page → native: `webkit.messageHandlers.sesameNative`, accepted only from the main frame whose scheme, host and port match `SesameWebOrigin`.
+- Page → native: `webkit.messageHandlers.sesameNative`, accepted only from the main frame whose scheme, host and port match `AppConfig.webOrigin`.
 - Native → page: `__sesameNativeReceive`. The message formats (`{action, requestId, ...}`, `{type, data}`) and action names match Android.
 - When the main document changes, the Bridge advances its generation and drops unfinished requests and late replies.
 - External pages open in a separate WKWebView without the Bridge; http, mailto and tel go to the system. Camera and microphone are granted only to the trusted origin.

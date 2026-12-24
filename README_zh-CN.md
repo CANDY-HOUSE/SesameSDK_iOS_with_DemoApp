@@ -275,7 +275,7 @@ flowchart TB
   Backend --> Biz[Biz cloudRequest]
 ```
 
-- 页面 → 原生：`webkit.messageHandlers.sesameNative`，只接受主框架、且协议、主机、端口与 `SesameWebOrigin` 完全一致的消息。
+- 页面 → 原生：`webkit.messageHandlers.sesameNative`，只接受主框架、且协议、主机、端口与 `AppConfig.webOrigin` 完全一致的消息。
 - 原生 → 页面：`__sesameNativeReceive`。消息格式（`{action, requestId, ...}`、`{type, data}`）与 action 名称与 Android 相同。
 - 主文档切换时 Bridge 递增代次，丢弃未完成的请求和迟到的回复。
 - 外部网页在不接 Bridge 的独立 WKWebView 中打开，http、mailto、tel 交给系统；摄像头、麦克风只授权给可信来源。
