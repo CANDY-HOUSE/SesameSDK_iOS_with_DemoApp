@@ -190,6 +190,7 @@ final class SesameViewController: UIViewController, WKNavigationDelegate, WKUIDe
     private func apply(_ appearance: AppAppearance) {
         view.backgroundColor = appearance.background
         bottomBar.backgroundColor = appearance.bottom
+        externalPage?.setBackground(appearance.background)
         overrideUserInterfaceStyle = appearance.dark ? .dark : .light
         setNeedsStatusBarAppearanceUpdate()
     }
@@ -224,6 +225,7 @@ final class SesameViewController: UIViewController, WKNavigationDelegate, WKUIDe
 
     private func openWebPage(_ url: URL) {
         externalPage?.close()
+        view.endEditing(true)
         externalPage = ExternalPage(url: url, in: view, openExternal: { UIApplication.shared.open($0) }) { [weak self] in
             self?.externalPage = nil
             self?.emit("webPageClosed")

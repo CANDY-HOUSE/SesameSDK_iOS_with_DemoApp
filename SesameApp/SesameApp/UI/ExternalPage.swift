@@ -53,6 +53,10 @@ final class ExternalPage: NSObject, WKNavigationDelegate {
         web.load(URLRequest(url: url))
     }
 
+    func setBackground(_ color: UIColor) {
+        container.backgroundColor = color
+    }
+
     func back() {
         if web.canGoBack {
             web.goBack()
