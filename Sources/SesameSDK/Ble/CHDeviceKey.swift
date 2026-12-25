@@ -24,6 +24,8 @@ public class CHDeviceKey: NSObject, NSCopying, Codable {
     public var keyIndex : String
     public var secretKey : String
     public var sesame2PublicKey : String
+    /// A guest key's `secretKey` only identifies the key; the real secret stays on the server, so it cannot sign gateway commands.
+    public var isGuestKey: Bool { secretKey.hasPrefix("0000000000000000") }
     
     public init(deviceUUID: UUID,
          deviceModel: String,

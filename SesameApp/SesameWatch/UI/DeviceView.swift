@@ -38,7 +38,8 @@ struct DeviceView: View {
     let item: WatchStore.Device
 
     var body: some View {
-        let state = LockState(device: devices.device(item.id), kind: item.kind, shadow: shadow.shadow, bleBattery: devices.battery(item.id))
+        let state = LockState(device: devices.device(item.id), kind: item.kind, shadow: shadow.shadow, bleBattery: devices.battery(item.id),
+                              guestKey: KeyStore.shared.key(item.id)?.isGuestKey == true)
         GeometryReader { geometry in
             VStack {
                 HStack {
@@ -109,6 +110,7 @@ struct DeviceView: View {
 }
 
 /// Bluetooth status when logged in, otherwise the shadow when a gateway is online. Battery likewise, falling back to the shadow.
+/// Guest keys only work over Bluetooth: the gateway counts as offline.
 struct LockState {
     let bleLoggedIn: Bool
     let gatewayOnline: Bool
@@ -119,10 +121,10 @@ struct LockState {
     let image: String
     let bluetoothImage: String
 
-    init(device: CHDevice?, kind: SesameDeviceKind, shadow: SesameGateway.Shadow?, bleBattery: Int?) {
+    init(device: CHDevice?, kind: SesameDeviceKind, shadow: SesameGateway.Shadow?, bleBattery: Int?, guestKey: Bool) {
         let status = device?.deviceStatus ?? .noBleSignal()
         bleLoggedIn = status.loginStatus == .logined
-        gatewayOnline = shadow?.gatewayOnline == true
+        gatewayOnline = shadow?.gatewayOnline == true && !guestKey
         var locked: Bool?
         var degrees: Double?
         if bleLoggedIn, let device, let mech = device.mechStatus {
@@ -140,7 +142,7 @@ struct LockState {
         }
         self.locked = locked
         self.degrees = kind == .lock ? degrees : nil
-        battery = (bleLoggedIn ? bleBattery : nil) ?? (gatewayOnline ? shadow?.batteryPercentage : nil)
+        battery = (bleLoggedIn ? bleBattery : nil) ?? (shadow?.gatewayOnline == true ? shadow?.batteryPercentage : nil)
         let prefix = kind == .bot ? "switch-" : ""
         if let locked {
             image = prefix + (locked ? "locked" : "unlocked")

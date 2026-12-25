@@ -3,6 +3,7 @@ import SesameSDK
 
 /// Runs a Siri command on the Watch the same way as on the iPhone: Bluetooth first; within 10 seconds,
 /// if Bluetooth has not logged in and the shadow shows a gateway online, send it through the gateway.
+/// Guest keys only work over Bluetooth.
 @MainActor
 enum SesameIntentRunner {
     private final class GatewayState {
@@ -18,6 +19,7 @@ enum SesameIntentRunner {
         defer { ble.stopIntent(target.id) }
         let gateway = GatewayState()
         let lookup = Task {
+            guard !key.isGuestKey else { return }
             gateway.online = try await WatchGateway.get().shadow(deviceId: key.deviceUUID).gatewayOnline
         }
         defer { lookup.cancel() }

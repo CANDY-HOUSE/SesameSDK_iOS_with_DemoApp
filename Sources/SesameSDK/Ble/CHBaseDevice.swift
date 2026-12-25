@@ -17,7 +17,7 @@ class CHBaseDevice: NSObject, BleLinkEvents {
         didSet {
             if let sesame2KeyData = sesame2KeyData {
                 self.deviceId = sesame2KeyData.deviceUUID
-                self.isGuestKey = sesame2KeyData.secretKey.hasPrefix("0000000000000000")
+                self.isGuestKey = sesame2KeyData.isGuestKey
             }
         }
     }
@@ -89,7 +89,7 @@ class CHBaseDevice: NSObject, BleLinkEvents {
                 result(.failure(NSError.deviceStatusNotReceiveBLE))
                 return
             }
-            if let secretKey = self.sesame2KeyData?.secretKey, secretKey.hasPrefix("0000000000000000") {
+            if self.sesame2KeyData?.isGuestKey == true {
                 self.isGuestKey = true
                 guard CHBleSupport.host.isNetworkAvailable() else {
                     self.deviceStatus = .waitingForAuth()
