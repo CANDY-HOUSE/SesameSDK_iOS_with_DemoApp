@@ -14,7 +14,10 @@ final class DeviceLocation: NSObject, CLLocationManagerDelegate {
         active.insert(request)
         defer { active.remove(request) }
         guard let location = await request.fetch() else { return nil }
-        return ["longitude": location.coordinate.longitude, "latitude": location.coordinate.latitude]
+        var fix: [String: Any] = ["longitude": location.coordinate.longitude, "latitude": location.coordinate.latitude]
+        // horizontalAccuracy 為負代表座標無效，不回精度
+        if location.horizontalAccuracy > 0 { fix["accuracy"] = location.horizontalAccuracy }
+        return fix
     }
 
     @MainActor
