@@ -1,11 +1,12 @@
 import Foundation
+import SesameSDK
 
 /// REST access for system entry points (Siri, Watch) that run without the web UI: devices behind a WM2 / Hub3,
 /// and on the Watch also guest-key signing, history and battery upload.
 /// Requests carry the API key; a device command also carries a signature made with the device key.
 struct SesameGateway: Sendable {
     struct Shadow {
-        /// At least one WM2 / Hub3 reports the device as connected.
+        /// At least one WM2 / Hub3 reports the device as connected, and the server lets this key use it.
         let gatewayOnline: Bool
         let mechStatus: Data?
         let batteryPercentage: Int?
@@ -34,29 +35,34 @@ struct SesameGateway: Sendable {
         self.appIdentifyId = appIdentifyId
     }
 
-    func shadow(deviceId: UUID) async throws -> Shadow {
-        let data = try await request("GET", "/device/v1/sesame2/\(deviceId.uuidString)", body: nil)
+    /// The server marks guest keys `bleOnly` while they may not use a gateway.
+    func shadow(key: CHDeviceKey) async throws -> Shadow {
+        let data = try await request("GET", "/device/v1/sesame2/\(key.deviceUUID.uuidString)", body: nil,
+                                     guestKeyId: key.isGuestKey ? key.secretKey : nil)
         guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw GatewayError.invalidResponse }
         let gateways = json["wm2s"] as? [String: String] ?? [:]
+        let online = gateways.values.contains { $0 != "00" }
         return Shadow(
-            gatewayOnline: gateways.values.contains { $0 != "00" },
+            gatewayOnline: online && json["bleOnly"] as? Bool != true,
             mechStatus: (json["mechst"] as? String).flatMap(Data.init(hex:)),
-            batteryPercentage: json["batteryPercentage"] as? Int
+            batteryPercentage: online ? json["batteryPercentage"] as? Int : nil
         )
     }
 
     /// Sends one item code (lock 82, unlock 83, toggle 88, click 89, …) through the device's gateway.
     /// `history` is the tag recorded by the device; the hex `secretKey` signs the request time as the firmware expects.
-    func send(command: UInt8, deviceId: UUID, secretKey: String, history: Data) async throws {
-        guard let secretKey = Data(hex: secretKey), secretKey.count == 16 else { throw GatewayError.invalidKey }
-        let timestamp = withUnsafeBytes(of: UInt32(Date().timeIntervalSince1970).littleEndian) { Data($0) }
-        let sign = CMAC.aes(timestamp.subdata(in: 1..<4), key: secretKey).prefix(4)
-        let body = try JSONSerialization.data(withJSONObject: [
-            "cmd": Int(command),
-            "history": history.base64EncodedString(),
-            "sign": sign.map { String(format: "%02x", $0) }.joined()
-        ])
-        _ = try await request("POST", "/device/v1/iot/sesame2/\(deviceId.uuidString)", body: body)
+    /// A guest key only sends its id: the server decides whether to sign for it.
+    func send(command: UInt8, key: CHDeviceKey, history: Data) async throws {
+        var json: [String: Any] = ["cmd": Int(command), "history": history.base64EncodedString()]
+        if key.isGuestKey {
+            json["guestKeyId"] = key.secretKey
+        } else {
+            guard let secretKey = Data(hex: key.secretKey), secretKey.count == 16 else { throw GatewayError.invalidKey }
+            let timestamp = withUnsafeBytes(of: UInt32(Date().timeIntervalSince1970).littleEndian) { Data($0) }
+            let sign = CMAC.aes(timestamp.subdata(in: 1..<4), key: secretKey).prefix(4)
+            json["sign"] = sign.map { String(format: "%02x", $0) }.joined()
+        }
+        _ = try await request("POST", "/device/v1/iot/sesame2/\(key.deviceUUID.uuidString)", body: JSONSerialization.data(withJSONObject: json))
     }
 
     /// Restricted (guest) keys log in with a token the server signs. `guestKeyId` is the key's `secretKey` field,
@@ -85,7 +91,7 @@ struct SesameGateway: Sendable {
         return percentage
     }
 
-    private func request(_ method: String, _ path: String, body: Data?) async throws -> Data {
+    private func request(_ method: String, _ path: String, body: Data?, guestKeyId: String? = nil) async throws -> Data {
         guard let url = URL(string: endpoint.absoluteString + path) else { throw GatewayError.invalidResponse }
         var request = URLRequest(url: url)
         request.httpMethod = method
@@ -93,6 +99,7 @@ struct SesameGateway: Sendable {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue(apiKey, forHTTPHeaderField: "x-api-key")
         request.setValue(appIdentifyId, forHTTPHeaderField: "AppIdentifyID")
+        request.setValue(guestKeyId, forHTTPHeaderField: "X-Guest-Key-Id")
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let status = (response as? HTTPURLResponse)?.statusCode else { throw GatewayError.invalidResponse }
         guard 200..<300 ~= status else { throw GatewayError.http(status: status, body: data) }

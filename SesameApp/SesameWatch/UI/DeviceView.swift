@@ -16,10 +16,10 @@ final class DeviceShadow: ObservableObject {
     private var polling: Task<Void, Never>?
 
     func start(_ item: WatchStore.Device) {
-        guard item.gateway, polling == nil, let id = UUID(uuidString: item.id) else { return }
+        guard item.gateway, polling == nil, let key = KeyStore.shared.key(item.id) else { return }
         polling = Task {
             while !Task.isCancelled {
-                shadow = try? await WatchGateway.get().shadow(deviceId: id)
+                shadow = try? await WatchGateway.get().shadow(key: key)
                 try? await Task.sleep(nanoseconds: 2_000_000_000)
             }
         }
@@ -38,8 +38,7 @@ struct DeviceView: View {
     let item: WatchStore.Device
 
     var body: some View {
-        let state = LockState(device: devices.device(item.id), kind: item.kind, shadow: shadow.shadow, bleBattery: devices.battery(item.id),
-                              guestKey: KeyStore.shared.key(item.id)?.isGuestKey == true)
+        let state = LockState(device: devices.device(item.id), kind: item.kind, shadow: shadow.shadow, bleBattery: devices.battery(item.id))
         GeometryReader { geometry in
             VStack {
                 HStack {
@@ -100,8 +99,7 @@ struct DeviceView: View {
             if state.bleLoggedIn {
                 success = await devices.command(operation, item.id)
             } else if state.gatewayOnline, let key = KeyStore.shared.key(item.id) {
-                success = (try? await WatchGateway.get().send(command: operation.command(item.kind), deviceId: key.deviceUUID,
-                                                          secretKey: key.secretKey, history: devices.gatewayHistoryTag())) != nil
+                success = (try? await WatchGateway.get().send(command: operation.command(item.kind), key: key, history: devices.gatewayHistoryTag())) != nil
             }
             WKInterfaceDevice.current().play(success ? .click : .failure)
             busy = false
@@ -110,7 +108,6 @@ struct DeviceView: View {
 }
 
 /// Bluetooth status when logged in, otherwise the shadow when a gateway is online. Battery likewise, falling back to the shadow.
-/// Guest keys only work over Bluetooth: the gateway counts as offline.
 struct LockState {
     let bleLoggedIn: Bool
     let gatewayOnline: Bool
@@ -121,10 +118,10 @@ struct LockState {
     let image: String
     let bluetoothImage: String
 
-    init(device: CHDevice?, kind: SesameDeviceKind, shadow: SesameGateway.Shadow?, bleBattery: Int?, guestKey: Bool) {
+    init(device: CHDevice?, kind: SesameDeviceKind, shadow: SesameGateway.Shadow?, bleBattery: Int?) {
         let status = device?.deviceStatus ?? .noBleSignal()
         bleLoggedIn = status.loginStatus == .logined
-        gatewayOnline = shadow?.gatewayOnline == true && !guestKey
+        gatewayOnline = shadow?.gatewayOnline == true
         var locked: Bool?
         var degrees: Double?
         if bleLoggedIn, let device, let mech = device.mechStatus {
@@ -142,7 +139,7 @@ struct LockState {
         }
         self.locked = locked
         self.degrees = kind == .lock ? degrees : nil
-        battery = (bleLoggedIn ? bleBattery : nil) ?? (shadow?.gatewayOnline == true ? shadow?.batteryPercentage : nil)
+        battery = (bleLoggedIn ? bleBattery : nil) ?? shadow?.batteryPercentage
         let prefix = kind == .bot ? "switch-" : ""
         if let locked {
             image = prefix + (locked ? "locked" : "unlocked")

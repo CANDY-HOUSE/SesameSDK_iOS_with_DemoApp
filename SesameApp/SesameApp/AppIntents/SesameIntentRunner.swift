@@ -3,7 +3,6 @@ import SesameSDK
 
 /// Runs a Siri command in the app process, as the native Siri extension did: Bluetooth first;
 /// within 10 seconds, if Bluetooth has not logged in and the shadow shows a gateway online, send it through the gateway.
-/// Guest keys only work over Bluetooth.
 @MainActor
 enum SesameIntentRunner {
     private final class GatewayState {
@@ -23,8 +22,7 @@ enum SesameIntentRunner {
         defer { ble.stopIntent(target.id) }
         let gateway = GatewayState()
         let lookup = Task {
-            guard !key.isGuestKey else { return }
-            gateway.online = try await gatewayClient().shadow(deviceId: key.deviceUUID).gatewayOnline
+            gateway.online = try await gatewayClient().shadow(key: key).gatewayOnline
         }
         defer { lookup.cancel() }
         let deadline = Date().addingTimeInterval(10)
@@ -35,8 +33,7 @@ enum SesameIntentRunner {
             }
             if gateway.online {
                 do {
-                    try await gatewayClient().send(command: operation.command(target.kind), deviceId: key.deviceUUID,
-                                                 secretKey: key.secretKey, history: ble.gatewayHistoryTag())
+                    try await gatewayClient().send(command: operation.command(target.kind), key: key, history: ble.gatewayHistoryTag())
                 } catch {
                     throw SesameIntentError.failed(target.name)
                 }
