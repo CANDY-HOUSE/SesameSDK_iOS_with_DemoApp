@@ -38,7 +38,7 @@ class CredentialChannel: NSObject {
     func requestList(acknowledged: @escaping () -> Void, failed: @escaping () -> Void) {}
     func rename(_ id: String, _ name: String, _ result: @escaping CHResult<CHEmpty>) { result(.failure(BleError.unsupported)) }
     func delete(_ id: String, _ result: @escaping CHResult<CHEmpty>) {}
-    func add(_ id: Data, _ name: String, _ result: @escaping CHResult<CHEmpty>) { result(.failure(BleError.unsupported)) }
+    func add(_ id: Data, _ nameUUID: UUID, _ result: @escaping CHResult<CHEmpty>) { result(.failure(BleError.unsupported)) }
     func batchAdd(_ data: Data, progress: @escaping (Int, Int) -> Void, _ result: @escaping CHResult<CHEmpty>) { result(.failure(BleError.unsupported)) }
 }
 
@@ -61,7 +61,7 @@ private final class CardChannel: CredentialChannel, CHCardDelegate {
     override func requestList(acknowledged: @escaping () -> Void, failed: @escaping () -> Void) { capable.cards(result: listResult(acknowledged, failed)) }
     override func rename(_ id: String, _ name: String, _ result: @escaping CHResult<CHEmpty>) { capable.cardsChange(ID: id, hexName: name, result: result) }
     override func delete(_ id: String, _ result: @escaping CHResult<CHEmpty>) { capable.cardDelete(ID: id, result: result) }
-    override func add(_ id: Data, _ name: String, _ result: @escaping CHResult<CHEmpty>) { capable.cardAdd(id: id, hexName: name, result: result) }
+    override func add(_ id: Data, _ nameUUID: UUID, _ result: @escaping CHResult<CHEmpty>) { capable.cardAdd(id: id, nameUUID: nameUUID, result: result) }
     override func batchAdd(_ data: Data, progress: @escaping (Int, Int) -> Void, _ result: @escaping CHResult<CHEmpty>) {
         capable.cardBatchAdd(data: data, progressCallback: progress, result: result)
     }
@@ -104,7 +104,7 @@ private final class PassCodeChannel: CredentialChannel, CHPassCodeDelegate {
     override func requestList(acknowledged: @escaping () -> Void, failed: @escaping () -> Void) { capable.passCodes(result: listResult(acknowledged, failed)) }
     override func rename(_ id: String, _ name: String, _ result: @escaping CHResult<CHEmpty>) { capable.passCodeChange(ID: id, hexName: name, result: result) }
     override func delete(_ id: String, _ result: @escaping CHResult<CHEmpty>) { capable.passCodeDelete(ID: id, result: result) }
-    override func add(_ id: Data, _ name: String, _ result: @escaping CHResult<CHEmpty>) { capable.passCodeAdd(id: id, hexName: name, result: result) }
+    override func add(_ id: Data, _ nameUUID: UUID, _ result: @escaping CHResult<CHEmpty>) { capable.passCodeAdd(id: id, nameUUID: nameUUID, result: result) }
     override func batchAdd(_ data: Data, progress: @escaping (Int, Int) -> Void, _ result: @escaping CHResult<CHEmpty>) {
         capable.passCodeBatchAdd(data: data, progressCallback: progress, result: result)
     }

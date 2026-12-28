@@ -157,7 +157,8 @@ final class CredentialSession: CredentialEvents {
             try await setMode(json["value"] as? Int ?? -1)
         case "credentialAdd":
             let value = try bytes(json["value"] as? String ?? "")
-            let _: CHEmpty = try await bleResult(timeout: 8) { channel.add(value, json["name"] as? String ?? "", $0) }
+            guard let nameUUID = UUID(uuidString: json["nameUUID"] as? String ?? "") else { throw BleError.unsupported }
+            let _: CHEmpty = try await bleResult(timeout: 8) { channel.add(value, nameUUID, $0) }
         case "credentialImport":
             try startImport(try bytes(json["data"] as? String ?? ""))
         case "credentialRename":

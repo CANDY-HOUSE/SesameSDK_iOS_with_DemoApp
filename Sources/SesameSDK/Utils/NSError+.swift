@@ -31,7 +31,6 @@ public extension NSError {
                                                       userInfo: ["message": "isInLockRange"])
     static let noDataError = NSError(domain: "sesame2", code: 0, userInfo: ["message": "no data"])
     static let notSupported = NSError(domain: "Sesame2SDK", code: 0, userInfo: ["message": "Not Supported"])
-    static let credentialNameTooLong = NSError(domain: "Sesame2SDK", code: 601, userInfo: ["message": "Credential name exceeds 20 bytes"])
 }
 
 

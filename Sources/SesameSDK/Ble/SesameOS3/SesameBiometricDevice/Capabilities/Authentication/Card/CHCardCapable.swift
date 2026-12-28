@@ -16,8 +16,8 @@ public protocol CHCardCapable: CHDevice ,CHSesameConnector {
     func cardsChange(ID: String, hexName: String, result  : @escaping(CHResult<CHEmpty>))
     func cardsModeGet(result  : @escaping(CHResult<UInt8>))
     func cardsModeSet(mode: UInt8, result  : @escaping(CHResult<CHEmpty>))
-    /// - Parameter hexName: 名称的文字，不是十六进制；以 UTF-8 写入，最多 20 字节。
-    func cardAdd(id: Data, hexName: String, result: @escaping (CHResult<CHEmpty>))
+    /// - Parameter nameUUID: 名称的 UUID（v4）。设备只存它，开锁历史也只带它；名称的文字存在云端。
+    func cardAdd(id: Data, nameUUID: UUID, result: @escaping (CHResult<CHEmpty>))
     func cardBatchAdd(data: Data, progressCallback: ((Int, Int) -> Void)?, result: @escaping (CHResult<CHEmpty>))
     
     func registerEventDelegate(_ delegate: CHCardDelegate)

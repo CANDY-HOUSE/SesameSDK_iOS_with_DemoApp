@@ -80,19 +80,14 @@ extension CHCardCapable where Self: CHSesameBiometricDeviceImpl {
         unregisterProtocolDelegate(delegate, for: CHCardDelegate.self)
     }
     
-    func cardAdd(id: Data, hexName: String, result: @escaping (CHResult<CHEmpty>)) {
+    func cardAdd(id: Data, nameUUID: UUID, result: @escaping (CHResult<CHEmpty>)) {
         if (!self.isBleAvailable(result)) { return }
         
-        let nameData = hexName.data(using: .utf8) ?? Data()
-        // 设备的名称栏位是 20 字节，固件不检查长度，超出会写到栏位之外
-        if nameData.count > 20 {
-            result(.failure(NSError.credentialNameTooLong))
-            return
-        }
+        let nameData = withUnsafeBytes(of: nameUUID.uuid) { Data($0) }
         
         sendCommand(.init(.SSM_OS3_CARD_ADD,
                           Data([0xF0, 0x00, UInt8(id.count)]) + id + Data(repeating: 0, count: max(0, 16-id.count)) +
-                          Data([UInt8(nameData.count)]) + nameData + Data(repeating: 0, count: max(0, 16-nameData.count))
+                          Data([UInt8(nameData.count)]) + nameData
                          )) { response in
             if response.cmdResultCode == .success {
                 result(.success(CHResultStateNetworks(input: CHEmpty())))
