@@ -193,8 +193,10 @@ final class BleLink: NSObject, CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
         guard isOpen else { return }
         let characteristics = service.characteristics ?? []
+        // 2022-12 到 2025-02 出厂的固件里，同一个服务下有两个 UUID 相同的写入特征值：前一个是占位（写进去只回确认、不处理），
+        // 后一个才有效，所以写入特征值取最后一个。
         guard error == nil,
-              let writer = characteristics.first(where: { $0.uuid == spec.write }),
+              let writer = characteristics.last(where: { $0.uuid == spec.write }),
               let notifier = characteristics.first(where: { $0.uuid == spec.notify }) else {
             finish()
             return
