@@ -6,6 +6,7 @@ final class PeripheralSettings {
     private unowned let ble: BleController
     private var sessions: [String: String] = [:]
     private var departures: [String: DispatchWorkItem] = [:]
+    private var running: [String: Int] = [:]
     private var setup: Set<String> = []
     private var radar: [String: Int] = [:]
     private var bindingWarnings: [String: [String: Any]] = [:]
@@ -94,10 +95,40 @@ final class PeripheralSettings {
         }
     }
 
+    private func depart(_ id: String, _ device: CHDevice) {
+        departures.removeValue(forKey: id)?.cancel()
+        // Navigation between the setting and its child pages keeps the registration connection.
+        let work = DispatchWorkItem { [weak self] in
+            // A sleeping device can take longer than this to answer; the command starts the wait again when it ends.
+            guard let self, self.running[id] == nil else { return }
+            self.closeCredentials(id)
+            let pending = self.closing[id]
+            Task { @MainActor in
+                await pending?.value
+                self.forget(id)
+                if !(device is CHSesameLock) { device.disconnect { _ in } }
+                self.ble.snapshot()
+            }
+        }
+        departures[id] = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: work)
+    }
+
     @MainActor
     func handle(_ json: [String: Any]) async throws -> [String: Any] {
         let id = (json["deviceUUID"] as? String ?? "").uppercased()
         guard let device = ble.device(id) else { throw BleError.unavailable }
+        running[id, default: 0] += 1
+        defer {
+            let left = running[id, default: 1] - 1
+            running[id] = left == 0 ? nil : left
+            if departures[id] != nil { depart(id, device) }
+        }
+        return try await perform(id, device, json)
+    }
+
+    @MainActor
+    private func perform(_ id: String, _ device: CHDevice, _ json: [String: Any]) async throws -> [String: Any] {
         let op = json["operation"] as? String ?? ""
         let session = json["session"] as? String ?? ""
         switch op {
@@ -107,21 +138,7 @@ final class PeripheralSettings {
             if shouldConnect(device), device.deviceStatus == .receivedBle() { device.connect { _ in } }
         case "unwatch":
             guard sessions[id] == session else { break }
-            departures.removeValue(forKey: id)?.cancel()
-            // Navigation between the setting and its child pages keeps the registration connection.
-            let work = DispatchWorkItem { [weak self] in
-                guard let self else { return }
-                self.closeCredentials(id)
-                let pending = self.closing[id]
-                Task { @MainActor in
-                    await pending?.value
-                    self.forget(id)
-                    if !(device is CHSesameLock) { device.disconnect { _ in } }
-                    self.ble.snapshot()
-                }
-            }
-            departures[id] = work
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: work)
+            depart(id, device)
         case "credentialsClose":
             if credentials[id]?.token == session { closeCredentials(id) }
         default:
