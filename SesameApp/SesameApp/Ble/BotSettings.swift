@@ -41,7 +41,7 @@ enum BotSettings {
                 payload[23 + offset * 2] = UInt8(time)
             }
             let _: CHEmpty = try await bleResult(timeout: 8) { device.sendClickScript(index: UInt8(index), script: payload, result: $0) }
-            return ["actionData": payload.map { String(format: "%02x", $0) }.joined()]
+            return [:]
         default:
             throw BleError.unsupported
         }

@@ -171,7 +171,6 @@ final class NativeRequestHandler {
                     "pushToken": token,
                     "appIdentifyId": AppIdentity.get(),
                     "env": await AppEnvironment.collect(),
-                    "language": host.language(),
                     "enabled": AutoUnlock.shared.notificationsEnabled,
                     "platform": PushManager.platform
                 ], nil)
